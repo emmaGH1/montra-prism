@@ -27,6 +27,29 @@ import type {
   SpreadAlertRule,
 } from '../lib/types';
 import { Sparkline, VerifiedBadge } from './Icons';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from './ui/card';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { Slider } from './ui/slider';
+import { Switch } from './ui/switch';
+import { Table, TableBody, TableCell, TableRow } from './ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
 interface ArbDeskProps {
   composites: CompositeSummary[];
@@ -65,7 +88,7 @@ export function ArbDesk({
       {
         id: 'default-deep-50',
         target: 'any-deep',
-        symbolLabel: 'Any Deep Pool',
+        symbolLabel: 'Any deep pool',
         thresholdBps: 50,
         createdAt: Date.now(),
       },
@@ -86,7 +109,11 @@ export function ArbDesk({
       if (rule.target === 'any-deep') {
         for (const c of composites) {
           const audit = audits.get(c.address);
-          if (audit?.hasDeepPool && audit.spreadBps !== null && Math.abs(audit.spreadBps) >= rule.thresholdBps) {
+          if (
+            audit?.hasDeepPool &&
+            audit.spreadBps !== null &&
+            Math.abs(audit.spreadBps) >= rule.thresholdBps
+          ) {
             out.push({
               ruleId: rule.id,
               compositeAddress: c.address,
@@ -118,8 +145,9 @@ export function ArbDesk({
   const addAlertRule = () => {
     const label =
       alertTarget === 'any-deep'
-        ? 'Any Deep Pool'
-        : composites.find((c) => c.address.toLowerCase() === alertTarget.toLowerCase())?.symbol ?? 'Basket';
+        ? 'Any deep pool'
+        : composites.find((c) => c.address.toLowerCase() === alertTarget.toLowerCase())?.symbol ??
+          'Basket';
     setAlertRules((prev) => [
       ...prev,
       {
@@ -158,7 +186,9 @@ export function ArbDesk({
 
   const activeComposite = useMemo(() => {
     if (selectedAddress) {
-      const match = composites.find((c) => c.address.toLowerCase() === selectedAddress.toLowerCase());
+      const match = composites.find(
+        (c) => c.address.toLowerCase() === selectedAddress.toLowerCase(),
+      );
       if (match && match.pool) return match;
     }
     return pooledList[0] ?? null;
@@ -167,35 +197,37 @@ export function ArbDesk({
   const sim = useMemo(() => {
     if (!activeComposite) return null;
     const matchDetail =
-      selectedDetail && selectedDetail.address.toLowerCase() === activeComposite.address.toLowerCase()
+      selectedDetail &&
+      selectedDetail.address.toLowerCase() === activeComposite.address.toLowerCase()
         ? selectedDetail
         : null;
     return simulateArbitrage(activeComposite, matchDetail, tradeSize);
   }, [activeComposite, selectedDetail, tradeSize]);
 
   return (
-    <section id="arb" className="scroll-mt-24 pb-10">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono-tab text-[11px] uppercase tracking-[0.12em] text-[var(--fg-3)]">
-          {showThinPools ? `All pooled (${pooledList.length})` : `Deep pools ≥1 HYPE (${pooledList.length})`}
+    <section id="arb" className="scroll-mt-24 space-y-4 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium text-foreground">
+          {showThinPools
+            ? `All pooled composites (${pooledList.length})`
+            : `Deep pools ≥ 1 HYPE (${pooledList.length})`}
         </p>
 
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--bg-1)] px-3 py-1.5 text-xs text-[var(--fg-2)] transition hover:border-[var(--line-2)]">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-2.5">
+          <Switch
+            id="show-thin-pools"
             checked={showThinPools}
-            onChange={(e) => setShowThinPools(e.target.checked)}
-            className="h-3.5 w-3.5 accent-[var(--silver)]"
+            onCheckedChange={setShowThinPools}
           />
-          <span>
-            Show thin pools ({totalPooledCount} pooled)
-          </span>
-        </label>
+          <Label htmlFor="show-thin-pools" className="cursor-pointer font-normal text-muted-foreground">
+            Include thin pools ({totalPooledCount} pooled)
+          </Label>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left: Pooled Composite Selector */}
-        <div className="space-y-2.5 lg:col-span-5">
+        {/* Pool selector list */}
+        <div className="lg:col-span-5">
           <div className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
             {pooledList.map((c) => {
               const audit = audits.get(c.address);
@@ -219,78 +251,83 @@ export function ArbDesk({
                       onSelectComposite(c.address);
                     }
                   }}
-                  className={`group cursor-pointer rounded-xl border p-4 transition ${
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
                     isSelected
-                      ? 'border-[var(--silver)]/45 bg-[var(--bg-2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                      : 'border-[var(--line)] bg-[var(--bg-1)] hover:border-[var(--line-2)] hover:bg-[var(--bg-2)]/70'
+                      ? 'border-foreground/40 bg-secondary/75'
+                      : 'border-border bg-card hover:bg-secondary/40'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-[var(--fg)]">
+                        <span className="truncate text-sm font-semibold text-foreground">
                           {c.symbol}
                         </span>
                         {c.byMontra && <VerifiedBadge />}
-                        <span className="truncate text-xs text-[var(--fg-3)]">{c.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">{c.name}</span>
                         {isThin && (
-                          <span className="rounded border border-[var(--warn)]/30 bg-[var(--warn)]/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wider text-[var(--warn)]">
+                          <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
                             Thin
-                          </span>
+                          </Badge>
                         )}
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-tab text-[11px] text-[var(--fg-2)]">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono-tab text-xs text-muted-foreground">
                         <span>
-                          Pool <span className="text-[var(--fg)]">{formatHype(poolPrice, { suffix: false })}</span>
+                          Pool{' '}
+                          <span className="text-foreground">
+                            {formatHype(poolPrice, { suffix: false })}
+                          </span>
                         </span>
                         <span>
-                          NAV <span className="text-[var(--silver)]">{formatHype(navHype, { suffix: false })}</span>
+                          NAV{' '}
+                          <span className="text-foreground">
+                            {formatHype(navHype, { suffix: false })}
+                          </span>
                         </span>
                         {audit?.hcSpreadBps !== null && audit?.hcSpreadBps !== undefined && (
-                          <span className="text-[var(--fg-3)]">
-                            HC {formatBps(audit.hcSpreadBps)}
-                          </span>
+                          <span>HC {formatBps(audit.hcSpreadBps)}</span>
                         )}
                       </div>
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-0.5 rounded-full border px-2 py-0.5 font-mono-tab text-[11px] font-medium ${
+                      <Badge
+                        variant={
                           spread === null
-                            ? 'border-[var(--line-2)] text-[var(--fg-3)]'
+                            ? 'secondary'
                             : Math.abs(spread) >= 40
-                              ? 'border-[var(--gold)]/45 bg-[var(--gold)]/12 text-[var(--gold-2)]'
+                              ? 'warning'
                               : spread > 0
-                                ? 'border-[var(--good)]/30 bg-[var(--good)]/10 text-[#86dbb0]'
-                                : 'border-[var(--badge-mid)]/35 bg-[var(--badge-mid)]/10 text-[var(--badge-hi)]'
-                        }`}
+                                ? 'success'
+                                : 'info'
+                        }
+                        className="font-mono-tab text-[11px]"
                       >
                         {spread !== null && spread > 0 && <ArrowUpRight className="h-3 w-3" />}
                         {spread !== null && spread < 0 && <ArrowDownRight className="h-3 w-3" />}
                         {formatBps(spread)}
-                      </span>
+                      </Badge>
                       <Sparkline values={c.spark} width={78} height={22} />
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2.5 text-[11px] text-[var(--fg-3)]">
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-xs text-muted-foreground">
                     <div className="flex items-center gap-3 font-mono-tab">
                       <span>Depth {formatHype(depth)}</span>
                       <span>24h {formatHype(vol24h, { suffix: false })}</span>
                       <span>{formatUsd(c.heldUsd, { compact: true })}</span>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="xs"
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenXRay(c.address);
                       }}
-                      className="inline-flex cursor-pointer items-center gap-1 text-[var(--silver)] opacity-80 transition hover:opacity-100"
                     >
                       <Microscope className="h-3 w-3" />
-                      <span>X-Ray</span>
-                    </button>
+                      X-Ray
+                    </Button>
                   </div>
                 </div>
               );
@@ -298,336 +335,365 @@ export function ArbDesk({
           </div>
         </div>
 
-        {/* Right: Executable Arb Simulator */}
-        <div
-          className="rounded-xl border border-[var(--line-2)] p-5 lg:col-span-7"
-          style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-        >
+        {/* Executable arbitrage calculator */}
+        <Card className="lg:col-span-7">
           {activeComposite && sim ? (
-            <div className="flex h-full flex-col justify-between gap-5">
-              <div>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display text-2xl text-[var(--fg)]">
-                        {activeComposite.name}
-                      </h3>
-                      {activeComposite.byMontra && <VerifiedBadge />}
-                      <span className="font-mono-tab text-xs text-[var(--fg-3)]">
-                        {activeComposite.symbol}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[var(--fg-2)]">
-                      {sim.direction === 'mint-and-sell'
-                        ? 'Secondary pool trades above basket NAV — Mint / Zap in at NAV, sell shares into the pool.'
-                        : sim.direction === 'buy-and-redeem'
-                          ? 'Secondary pool trades below basket NAV — Buy shares in the pool, redeem in kind or zap out.'
-                          : 'Secondary pool price sits near parity with basket NAV.'}
-                    </p>
+            <>
+              <CardHeader className="gap-3 sm:flex-row">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CardTitle className="text-lg">{activeComposite.name}</CardTitle>
+                    {activeComposite.byMontra && <VerifiedBadge />}
+                    <span className="font-mono-tab text-xs text-muted-foreground">
+                      {activeComposite.symbol}
+                    </span>
                   </div>
-
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                      sim.verdict === 'executable'
-                        ? 'border-[var(--good)]/45 bg-[var(--good)]/12 text-[#86dbb0]'
-                        : sim.verdict === 'thin-edge'
-                          ? 'border-[var(--gold)]/40 bg-[var(--gold)]/12 text-[var(--gold-2)]'
-                          : 'border-[var(--line-2)] bg-[var(--bg-2)] text-[var(--fg-2)]'
-                    }`}
-                  >
-                    <ArrowRightLeft className="h-3 w-3" />
-                    {sim.verdict === 'executable'
-                      ? 'Positive Net Edge'
-                      : sim.verdict === 'thin-edge'
-                        ? 'Below Fee Hurdle'
-                        : 'No Net Arb at Size'}
-                  </span>
+                  <CardDescription className="mt-1">
+                    {sim.direction === 'mint-and-sell'
+                      ? 'Secondary pool trades above basket NAV — mint or zap in at NAV, sell shares into the pool.'
+                      : sim.direction === 'buy-and-redeem'
+                        ? 'Secondary pool trades below basket NAV — buy shares in the pool, redeem in kind or zap out.'
+                        : 'Secondary pool price sits near parity with basket NAV.'}
+                  </CardDescription>
                 </div>
 
-                {/* Price Reference Row */}
-                <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--bg)]/70 p-3 font-mono-tab">
+                <Badge
+                  variant={
+                    sim.verdict === 'executable'
+                      ? 'success'
+                      : sim.verdict === 'thin-edge'
+                        ? 'warning'
+                        : 'secondary'
+                  }
+                >
+                  <ArrowRightLeft className="h-3 w-3" />
+                  {sim.verdict === 'executable'
+                    ? 'Positive edge'
+                    : sim.verdict === 'thin-edge'
+                      ? 'Below fee hurdle'
+                      : 'No net arb'}
+                </Badge>
+              </CardHeader>
+
+              <CardContent className="space-y-5">
+                {/* Price reference strip */}
+                <div className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-background p-3.5">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                      Pool Price
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-[var(--fg)]">
+                    <p className="text-xs text-muted-foreground">Pool price</p>
+                    <p className="mt-1 font-mono-tab text-sm font-medium text-foreground">
                       {formatHype(sim.poolPriceHype, { suffix: false })}
                     </p>
-                    <p className="text-[10px] text-[var(--fg-3)]">HYPE / share</p>
+                    <p className="text-[11px] text-muted-foreground">HYPE / share</p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                      On-Chain NAV
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-[var(--silver)]">
+                    <p className="text-xs text-muted-foreground">On-chain NAV</p>
+                    <p className="mt-1 font-mono-tab text-sm font-medium text-foreground">
                       {formatHype(sim.navHype, { suffix: false })}
                     </p>
-                    <p className="text-[10px] text-[var(--gold-2)]">
-                      Δ {formatBps(sim.direction === 'buy-and-redeem' ? -sim.grossSpreadBps : sim.grossSpreadBps)}
+                    <p className="font-mono-tab text-[11px] text-amber-400">
+                      Δ{' '}
+                      {formatBps(
+                        sim.direction === 'buy-and-redeem'
+                          ? -sim.grossSpreadBps
+                          : sim.grossSpreadBps,
+                      )}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                      HyperCore Ref
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-[var(--silver)]">
+                    <p className="text-xs text-muted-foreground">HyperCore ref</p>
+                    <p className="mt-1 font-mono-tab text-sm font-medium text-foreground">
                       {sim.hypercoreHype ? formatHype(sim.hypercoreHype, { suffix: false }) : '—'}
                     </p>
-                    <p className="text-[10px] text-[var(--fg-3)]">
+                    <p className="font-mono-tab text-[11px] text-muted-foreground">
                       {sim.hcSpreadBps !== null ? `Pool ${formatBps(sim.hcSpreadBps)}` : 'N/A'}
                     </p>
                   </div>
                 </div>
 
-                {/* Size Slider */}
-                <div className="mt-5">
+                {/* Trade size form control */}
+                <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[var(--silver)]">
-                      Trade size:{' '}
-                      <span className="font-mono-tab text-[var(--fg)]">
-                        {formatHype(tradeSize)}
-                      </span>{' '}
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="arb-trade-size">Trade size</Label>
+                      <div className="relative w-28">
+                        <Input
+                          id="arb-trade-size"
+                          type="number"
+                          min="0.1"
+                          max="50"
+                          step="0.1"
+                          value={tradeSize}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            if (Number.isFinite(v) && v >= 0) setTradeSize(v);
+                          }}
+                          className="h-8 pr-12 font-mono-tab text-xs"
+                        />
+                        <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                          HYPE
+                        </span>
+                      </div>
                       {sim.hypeUsd !== null && (
-                        <span className="font-mono-tab text-[var(--fg-3)]">
+                        <span className="font-mono-tab text-xs text-muted-foreground">
                           ({formatUsd(tradeSize * sim.hypeUsd)})
                         </span>
                       )}
-                    </span>
+                    </div>
+
                     <div className="flex flex-wrap items-center gap-1.5">
                       {PRESET_SIZES.map((sz) => (
-                        <button
+                        <Button
                           key={sz}
-                          type="button"
+                          variant={Math.abs(tradeSize - sz) < 0.01 ? 'secondary' : 'outline'}
+                          size="xs"
                           onClick={() => setTradeSize(sz)}
-                          className={`cursor-pointer rounded-md border px-2 py-0.5 font-mono-tab text-[11px] transition ${
-                            Math.abs(tradeSize - sz) < 0.01
-                              ? 'border-[var(--silver)]/50 bg-[var(--bg-3)] text-[var(--fg)]'
-                              : 'border-[var(--line)] bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg)]'
-                          }`}
+                          className="font-mono-tab"
                         >
                           {sz}
-                        </button>
+                        </Button>
                       ))}
                       {sim.optimalSizeHype > 0 && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="xs"
                           onClick={() => setTradeSize(Number(sim.optimalSizeHype.toFixed(2)))}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-2 py-0.5 font-mono-tab text-[11px] text-[var(--gold-2)] transition hover:bg-[var(--gold)]/20"
+                          className="border-amber-500/35 font-mono-tab text-amber-400 hover:bg-amber-500/10 hover:text-amber-300"
                         >
                           <Sparkles className="h-3 w-3" />
                           Optimal {sim.optimalSizeHype.toFixed(2)}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
-                  <input
-                    type="range"
-                    min="0.1"
-                    max="25"
-                    step="0.1"
-                    value={tradeSize}
-                    onChange={(e) => setTradeSize(Number(e.target.value))}
-                    className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[var(--line-2)] accent-[#e4e6ea]"
+
+                  <Slider
+                    min={0.1}
+                    max={25}
+                    step={0.1}
+                    value={[Math.max(0.1, Math.min(25, tradeSize))]}
+                    onValueChange={([v]) => setTradeSize(v)}
+                    aria-label="Trade size in HYPE"
                   />
-                  <div className="mt-1 flex justify-between font-mono-tab text-[10px] text-[var(--fg-3)]">
+                  <div className="flex justify-between font-mono-tab text-[11px] text-muted-foreground">
                     <span>0.1 HYPE</span>
                     <span>Pool depth: {formatHype(sim.depthHype)}</span>
                     <span>25 HYPE</span>
                   </div>
                 </div>
 
-                {/* Itemized P&L Ledger */}
-                <div className="mt-5 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]/65">
-                  <div className="divide-y divide-[var(--line)] text-xs">
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <span className="text-[var(--fg-2)]">
-                        Gross spread ({formatBps(sim.grossSpreadBps, { signed: false })})
-                      </span>
-                      <span className="font-mono-tab text-[var(--good)]">
-                        {formatHype(sim.grossProfitHype, { signed: true })}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <span className="text-[var(--fg-2)]">
-                        Secondary pool fee ({(sim.poolFeeBps / 100).toFixed(2)}%)
-                      </span>
-                      <span className="font-mono-tab text-[var(--bad)]">
-                        −{formatHype(sim.poolFeeHype)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <span className="flex items-center gap-1.5 text-[var(--fg-2)]">
-                        <span>
-                          Underlying leg route fees (
-                          {detailLoading && !sim.routeFeeReady
-                            ? 'loading…'
-                            : `${(sim.routeFeeBps / 100).toFixed(2)}%`}
-                          )
-                        </span>
-                        {sim.hasDynamicFeeEstimate && (
-                          <span
-                            title="One or more underlying Montra launch pools use Uniswap v4 dynamic fee flag (0x800000). Modeled at ~1.00% estimate."
-                            className="inline-flex items-center gap-0.5 rounded bg-[var(--warn)]/12 px-1 py-0.5 text-[9px] text-[var(--warn)]"
-                          >
-                            <Info className="h-2.5 w-2.5" /> est.
+                {/* Itemized P&L ledger */}
+                <div className="overflow-hidden rounded-lg border border-border bg-background">
+                  <Table>
+                    <TableBody>
+                      <TableRow>
+                        <TableCell className="text-xs text-muted-foreground">
+                          Gross spread ({formatBps(sim.grossSpreadBps, { signed: false })})
+                        </TableCell>
+                        <TableCell className="text-right font-mono-tab text-xs text-emerald-400">
+                          {formatHype(sim.grossProfitHype, { signed: true })}
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-xs text-muted-foreground">
+                          Secondary pool fee ({(sim.poolFeeBps / 100).toFixed(2)}%)
+                        </TableCell>
+                        <TableCell className="text-right font-mono-tab text-xs text-red-400">
+                          −{formatHype(sim.poolFeeHype)}
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span>
+                              Underlying leg route fees (
+                              {detailLoading && !sim.routeFeeReady
+                                ? 'loading…'
+                                : `${(sim.routeFeeBps / 100).toFixed(2)}%`}
+                              )
+                            </span>
+                            {sim.hasDynamicFeeEstimate && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge
+                                    variant="warning"
+                                    className="cursor-help px-1.5 py-0 text-[10px]"
+                                  >
+                                    <Info className="h-2.5 w-2.5" />
+                                    est.
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  One or more underlying Montra launch pools use Uniswap v4 dynamic
+                                  fee flag (0x800000), modeled at ~1.00% estimate.
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
                           </span>
-                        )}
-                      </span>
-                      <span className="font-mono-tab text-[var(--bad)]">
-                        −{formatHype(sim.routeFeeHype)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <span className="text-[var(--fg-2)]">
-                        Est. pool price impact ({formatBps(sim.priceImpactBps, { signed: false })})
-                      </span>
-                      <span className="font-mono-tab text-[var(--bad)]">
-                        −{formatHype(sim.impactCostHype)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between bg-[var(--bg-2)]/85 px-3.5 py-3">
-                      <div>
-                        <span className="font-medium text-[var(--fg)]">Net Est. P&amp;L</span>
-                        <span className="ml-2 font-mono-tab text-[11px] text-[var(--fg-3)]">
-                          Breakeven {formatBps(sim.breakevenSpreadBps, { signed: false })}
-                        </span>
-                      </div>
-                      <div className="text-right font-mono-tab">
-                        <p
-                          className={`text-sm font-semibold ${
-                            sim.netProfitHype > 0 ? 'text-[var(--good)]' : 'text-[var(--bad)]'
-                          }`}
-                        >
-                          {formatHype(sim.netProfitHype, { signed: true })}
-                        </p>
-                        {sim.netProfitUsd !== null && (
-                          <p className="text-[11px] text-[var(--fg-3)]">
-                            {formatUsd(sim.netProfitUsd, { signed: true })} · {formatBps(sim.netSpreadBps)}
+                        </TableCell>
+                        <TableCell className="text-right font-mono-tab text-xs text-red-400">
+                          −{formatHype(sim.routeFeeHype)}
+                        </TableCell>
+                      </TableRow>
+                      <TableRow>
+                        <TableCell className="text-xs text-muted-foreground">
+                          Est. pool price impact (
+                          {formatBps(sim.priceImpactBps, { signed: false })})
+                        </TableCell>
+                        <TableCell className="text-right font-mono-tab text-xs text-red-400">
+                          −{formatHype(sim.impactCostHype)}
+                        </TableCell>
+                      </TableRow>
+                      <TableRow className="bg-secondary/60 hover:bg-secondary/60">
+                        <TableCell className="py-3 text-xs">
+                          <span className="font-semibold text-foreground">Net est. P&amp;L</span>
+                          <span className="ml-2 font-mono-tab text-muted-foreground">
+                            Breakeven {formatBps(sim.breakevenSpreadBps, { signed: false })}
+                          </span>
+                        </TableCell>
+                        <TableCell className="py-3 text-right font-mono-tab">
+                          <p
+                            className={`text-sm font-semibold ${
+                              sim.netProfitHype > 0 ? 'text-emerald-400' : 'text-red-400'
+                            }`}
+                          >
+                            {formatHype(sim.netProfitHype, { signed: true })}
                           </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                          {sim.netProfitUsd !== null && (
+                            <p className="text-[11px] text-muted-foreground">
+                              {formatUsd(sim.netProfitUsd, { signed: true })} ·{' '}
+                              {formatBps(sim.netSpreadBps)}
+                            </p>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
                 </div>
-              </div>
+              </CardContent>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--line)] pt-4">
-                <p className="text-[11px] text-[var(--fg-3)]">
+              <CardFooter className="flex-wrap justify-between gap-3">
+                <p className="text-xs text-muted-foreground">
                   Est. {sim.sharesEstimate.toFixed(2)} {activeComposite.symbol} shares · gas excluded
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => onOpenXRay(activeComposite.address)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-3.5 py-1.5 text-xs font-medium text-[var(--silver)] transition hover:border-[var(--silver)]/45 hover:text-[var(--fg)]"
                   >
                     <Microscope className="h-3.5 w-3.5" />
-                    Inspect On-Chain &amp; Exit
-                  </button>
-                  <a
-                    href={montraCompositeUrl(activeComposite.address)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105"
-                    style={{ background: 'var(--metal)' }}
-                  >
-                    <span>Trade on Montra</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </a>
+                    Inspect &amp; exit
+                  </Button>
+                  <Button size="sm" asChild>
+                    <a
+                      href={montraCompositeUrl(activeComposite.address)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Trade on Montra
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
                 </div>
-              </div>
-            </div>
+              </CardFooter>
+            </>
           ) : (
-            <div className="flex h-64 items-center justify-center text-sm text-[var(--fg-3)]">
+            <CardContent className="flex h-64 items-center justify-center text-sm text-muted-foreground">
               Loading pooled composites…
+            </CardContent>
+          )}
+        </Card>
+      </div>
+
+      {/* Spread alerts bar */}
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <Bell className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Spread alerts</span>
+              {triggeredAlerts.length > 0 && (
+                <Badge variant="warning" className="font-mono-tab text-[11px]">
+                  {triggeredAlerts.length} active
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={alertTarget}
+                onValueChange={(v) => setAlertTarget(v as 'any-deep' | Address)}
+              >
+                <SelectTrigger className="h-8 w-40 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="any-deep">Any deep pool</SelectItem>
+                  {pooledList.map((c) => (
+                    <SelectItem key={c.address} value={c.address}>
+                      {c.symbol}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <div className="relative w-24">
+                <Input
+                  type="number"
+                  min="5"
+                  step="5"
+                  value={alertThreshold}
+                  onChange={(e) => setAlertThreshold(Math.max(5, Number(e.target.value) || 5))}
+                  className="h-8 pr-9 font-mono-tab text-xs"
+                  aria-label="Alert threshold in bps"
+                />
+                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[11px] text-muted-foreground">
+                  bps
+                </span>
+              </div>
+
+              <Button variant="secondary" size="sm" onClick={addAlertRule}>
+                Add alert
+              </Button>
+            </div>
+          </div>
+
+          {(alertRules.length > 0 || triggeredAlerts.length > 0) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {triggeredAlerts.map((ev, idx) => (
+                <button
+                  key={`${ev.ruleId}-${ev.compositeAddress}-${idx}`}
+                  type="button"
+                  onClick={() => onSelectComposite(ev.compositeAddress)}
+                  className="cursor-pointer"
+                >
+                  <Badge variant="warning" className="font-mono-tab text-[11px]">
+                    {ev.symbol} {formatBps(ev.spreadBps)} (≥{ev.thresholdBps})
+                  </Badge>
+                </button>
+              ))}
+
+              {alertRules.map((rule) => (
+                <Badge key={rule.id} variant="outline" className="gap-1.5 text-[11px]">
+                  <span>
+                    {rule.symbolLabel} ≥ {rule.thresholdBps} bps
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAlertRules((prev) => prev.filter((r) => r.id !== rule.id))
+                    }
+                    aria-label="Remove alert rule"
+                    className="cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Live Spread Alerts Watchbar */}
-      <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-medium text-[var(--silver)]">
-            <Bell className="h-3.5 w-3.5 text-[var(--gold)]" />
-            <span>Live Spread Alerts</span>
-            {triggeredAlerts.length > 0 && (
-              <span className="rounded-full border border-[var(--gold)]/45 bg-[var(--gold)]/15 px-2 py-0.5 font-mono-tab text-[10px] text-[var(--gold-2)]">
-                {triggeredAlerts.length} active
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select
-              value={alertTarget}
-              onChange={(e) => setAlertTarget(e.target.value as 'any-deep' | Address)}
-              className="cursor-pointer rounded-md border border-[var(--line-2)] bg-[var(--bg)] px-2.5 py-1 text-[11px] text-[var(--silver)] focus:outline-none"
-            >
-              <option value="any-deep">Any Deep Pool</option>
-              {pooledList.map((c) => (
-                <option key={c.address} value={c.address}>
-                  {c.symbol}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min="5"
-              step="5"
-              value={alertThreshold}
-              onChange={(e) => setAlertThreshold(Math.max(5, Number(e.target.value) || 5))}
-              className="w-16 rounded-md border border-[var(--line-2)] bg-[var(--bg)] px-2 py-1 font-mono-tab text-[11px] text-[var(--fg)] focus:outline-none"
-            />
-            <span className="text-[11px] text-[var(--fg-3)]">bps</span>
-            <button
-              type="button"
-              onClick={addAlertRule}
-              className="cursor-pointer rounded-full border border-[var(--silver)]/35 bg-[var(--bg-2)] px-3 py-1 text-[11px] font-medium text-[var(--silver)] hover:border-[var(--silver)]/60"
-            >
-              + Alert
-            </button>
-          </div>
-        </div>
-
-        {(alertRules.length > 0 || triggeredAlerts.length > 0) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {triggeredAlerts.map((ev, idx) => (
-              <button
-                key={`${ev.ruleId}-${ev.compositeAddress}-${idx}`}
-                type="button"
-                onClick={() => onSelectComposite(ev.compositeAddress)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gold)]/45 bg-[var(--gold)]/12 px-2.5 py-1 font-mono-tab text-[11px] text-[var(--gold-2)] transition hover:bg-[var(--gold)]/20"
-              >
-                <span>{ev.symbol}</span>
-                <span>{formatBps(ev.spreadBps)}</span>
-                <span className="text-[var(--gold)]/80">
-                  (≥{ev.thresholdBps})
-                </span>
-              </button>
-            ))}
-
-            {alertRules.map((rule) => (
-              <span
-                key={rule.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg)] px-2.5 py-1 text-[10px] text-[var(--fg-2)]"
-              >
-                <span>
-                  {rule.symbolLabel} ≥ {rule.thresholdBps} bps
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAlertRules((prev) => prev.filter((r) => r.id !== rule.id))}
-                  aria-label="Remove alert rule"
-                  className="cursor-pointer text-[var(--fg-3)] hover:text-[var(--fg)]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-      </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

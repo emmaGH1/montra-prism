@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Eye,
-  Layers,
-  Microscope,
-  Sparkles,
-  Wallet,
-} from 'lucide-react';
+import { AlertTriangle, ArrowRight, Eye, Layers, Microscope, Wallet } from 'lucide-react';
 import { decomposeWalletPortfolio } from '../lib/analytics';
 import { fetchWalletComposites } from '../lib/api';
 import { isValidAddress, WATCH_PRESETS } from '../lib/elysium';
@@ -25,6 +17,19 @@ import type {
   WalletCompositesResponse,
 } from '../lib/types';
 import { CompositionBar, FlagPill, GradePill, VerifiedBadge } from './Icons';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './ui/table';
 
 interface PortfolioXRayProps {
   activeAddress: Address | null;
@@ -118,261 +123,244 @@ export function PortfolioXRay({
   };
 
   return (
-    <section className="space-y-6 pb-16 pt-6">
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            Portfolio Look-Through · Recursive X-Ray
-          </p>
-          <h1 className="font-display mt-1 text-3xl tracking-tight text-[var(--fg)] sm:text-4xl">
-            Every basket held, <em className="italic text-[var(--silver)]">flattened.</em>
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--fg-2)]">
-            Unpacks held and nested composite-of-composites into one unified leaf-token spectrum so
-            you can spot hidden overlap, stranded yield, and real share-exit payouts without a wallet.
-          </p>
-        </div>
-
-        <form onSubmit={handleSearch} className="flex w-full gap-2 lg:w-auto">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              if (inputError) setInputError(null);
-            }}
-            placeholder="Inspect any 0x Elysium wallet…"
-            className="min-w-0 flex-1 rounded-full border border-[var(--line-2)] bg-[var(--bg-1)] px-4 py-2 font-mono-tab text-xs text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--silver)]/50 focus:outline-none lg:w-80"
-          />
-          <button
-            type="submit"
-            className="shrink-0 cursor-pointer rounded-full px-4 py-2 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105"
-            style={{ background: 'var(--metal)' }}
-          >
-            Inspect
-          </button>
-        </form>
+    <section className="space-y-6 pt-6 pb-16">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Portfolio X-Ray</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Flatten held and nested composites into unified leaf-token exposure, overlap counts, and
+          real share-exit values without connecting a wallet.
+        </p>
       </div>
-      {inputError && <p className="-mt-4 text-xs text-[var(--bad)]">{inputError}</p>}
 
-      {/* Preset switcher strip */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono-tab text-[11px] font-medium ${
-            isWatchMode || !activeAddress
-              ? 'border-[var(--gold)]/40 bg-[var(--gold)]/10 text-[var(--gold-2)]'
-              : 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[#86dbb0]'
-          }`}
-        >
-          {isWatchMode || !activeAddress ? (
-            <Eye className="h-3 w-3" />
-          ) : (
-            <Wallet className="h-3 w-3" />
-          )}
-          {isWatchMode || !activeAddress ? 'Watching' : 'Connected'} {shortAddress(effectiveAddress, 6, 4)}
-        </span>
+      {/* Wallet lookup form card */}
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <form onSubmit={handleSearch} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Label htmlFor="xray-wallet-input">Elysium wallet address</Label>
+              <Input
+                id="xray-wallet-input"
+                type="text"
+                value={input}
+                onChange={(e) => {
+                  setInput(e.target.value);
+                  if (inputError) setInputError(null);
+                }}
+                placeholder="0x…"
+                className="font-mono-tab text-xs"
+              />
+            </div>
+            <Button type="submit" className="sm:w-auto">
+              Inspect
+            </Button>
+          </form>
+          {inputError && <p className="text-xs text-red-400">{inputError}</p>}
 
-        {WATCH_PRESETS.map((preset) => {
-          const active = preset.address.toLowerCase() === effectiveAddress.toLowerCase();
-          return (
-            <button
-              key={preset.address}
-              type="button"
-              onClick={() => onSelectWallet(preset.address)}
-              className={`cursor-pointer rounded-full border px-3 py-1 text-xs transition ${
-                active
-                  ? 'border-[var(--silver)]/50 bg-[var(--bg-3)] text-[var(--fg)]'
-                  : 'border-[var(--line)] bg-[var(--bg-1)] text-[var(--fg-2)] hover:border-[var(--line-2)] hover:text-[var(--fg)]'
-              }`}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Badge
+              variant={isWatchMode || !activeAddress ? 'warning' : 'success'}
+              className="font-mono-tab"
             >
-              {preset.label}
-            </button>
-          );
-        })}
+              {isWatchMode || !activeAddress ? (
+                <Eye className="h-3 w-3" />
+              ) : (
+                <Wallet className="h-3 w-3" />
+              )}
+              {isWatchMode || !activeAddress ? 'Watching' : 'Connected'}{' '}
+              {shortAddress(effectiveAddress, 6, 4)}
+            </Badge>
 
-        <a
-          href={explorerAddressUrl(effectiveAddress)}
-          target="_blank"
-          rel="noreferrer"
-          className="ml-auto font-mono-tab text-[11px] text-[var(--fg-3)] hover:text-[var(--silver)]"
-        >
-          Explorer ↗
-        </a>
-      </div>
+            {WATCH_PRESETS.map((preset) => {
+              const active = preset.address.toLowerCase() === effectiveAddress.toLowerCase();
+              return (
+                <Button
+                  key={preset.address}
+                  variant={active ? 'secondary' : 'outline'}
+                  size="xs"
+                  onClick={() => onSelectWallet(preset.address)}
+                >
+                  {preset.label}
+                </Button>
+              );
+            })}
+
+            <a
+              href={explorerAddressUrl(effectiveAddress)}
+              target="_blank"
+              rel="noreferrer"
+              className="ml-auto text-xs text-muted-foreground hover:text-foreground"
+            >
+              Explorer ↗
+            </a>
+          </div>
+        </CardContent>
+      </Card>
 
       {loading ? (
         <div className="space-y-4">
-          <div className="h-32 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
-          <div className="h-64 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
+          <div className="h-28 animate-pulse rounded-xl border border-border bg-card" />
+          <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 p-5 text-sm text-[#f0958f]">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">
           {error}
         </div>
       ) : portfolio ? (
         <>
-          {/* Flush hairline KPI grid */}
-          <div className="grid grid-cols-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)] sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
-            <div className="p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Composite Value
-              </p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--fg)]">
-                {formatUsd(portfolio.totalUsd)}
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Active Baskets
-              </p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--silver)]">
-                {portfolio.heldCount}
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Unique Leaf Tokens
-              </p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--silver)]">
-                {portfolio.leaves.length}
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Max Nesting Depth
-              </p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--gold-2)]">
-                {portfolio.maxDepth}L
-              </p>
-              <p className="text-[10px] text-[var(--fg-3)]">
-                {portfolio.overlaps.length} overlap{portfolio.overlaps.length === 1 ? '' : 's'} found
-              </p>
-            </div>
-            <div className="p-4">
-              <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Baskets Created
-              </p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--silver)]">
-                {data?.created.length ?? 0}
-              </p>
-            </div>
-          </div>
-
-          {/* Unified Leaf-Token Spectrum */}
-          <div
-            className="rounded-2xl border border-[var(--line-2)] p-5 sm:p-6"
-            style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--fg)]">
-                  <Layers className="h-4 w-4 text-[var(--gold)]" />
-                  <span>Unified Leaf-Token Spectrum</span>
-                </div>
-                <p className="mt-1 text-xs text-[var(--fg-2)]">
-                  Combined effective exposure across all {portfolio.heldCount} held composites after recursively unpacking nested baskets.
+          {/* KPI strip */}
+          <Card className="overflow-hidden">
+            <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground">Composite value</p>
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold text-foreground">
+                  {formatUsd(portfolio.totalUsd)}
                 </p>
               </div>
-              {portfolio.overlaps.length > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-2.5 py-1 text-[11px] font-medium text-[var(--gold-2)]">
-                  <Sparkles className="h-3 w-3" />
-                  {portfolio.overlaps.length} overlapping token{portfolio.overlaps.length === 1 ? '' : 's'}
-                </span>
-              )}
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground">Active baskets</p>
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold text-foreground">
+                  {portfolio.heldCount}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground">Unique leaf tokens</p>
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold text-foreground">
+                  {portfolio.leaves.length}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground">Max nesting depth</p>
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold text-amber-400">
+                  {portfolio.maxDepth}L
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {portfolio.overlaps.length} overlap{portfolio.overlaps.length === 1 ? '' : 's'}
+                </p>
+              </div>
+              <div className="p-4">
+                <p className="text-xs text-muted-foreground">Baskets created</p>
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold text-foreground">
+                  {data?.created.length ?? 0}
+                </p>
+              </div>
             </div>
+          </Card>
 
-            {portfolio.leaves.length === 0 ? (
-              <p className="py-10 text-center text-sm text-[var(--fg-3)]">
-                This address currently holds no Montra Composites.
-              </p>
-            ) : (
-              <>
-                <div className="mt-4">
-                  <CompositionBar legs={portfolio.leaves} height={10} />
+          {/* Flattened leaf exposure */}
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <Layers className="h-4 w-4 text-muted-foreground" />
+                    <span>Unified leaf-token exposure</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Combined exposure across {portfolio.heldCount} active basket
+                    {portfolio.heldCount === 1 ? '' : 's'} after recursively unpacking nested
+                    composites.
+                  </p>
                 </div>
+                {portfolio.overlaps.length > 0 && (
+                  <Badge variant="warning">
+                    {portfolio.overlaps.length} overlapping token
+                    {portfolio.overlaps.length === 1 ? '' : 's'}
+                  </Badge>
+                )}
+              </div>
 
-                <div className="mt-5 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg)]/70">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[600px] border-collapse text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[var(--line)] bg-[var(--bg-2)]/60 text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
-                          <th className="px-4 py-2.5">Leaf Token</th>
-                          <th className="px-4 py-2.5 text-right">Portfolio Share</th>
-                          <th className="px-4 py-2.5 text-right">Est. USD Exposure</th>
-                          <th className="px-4 py-2.5">Held Via (Sources)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--line)]">
+              {portfolio.leaves.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  This address currently holds no Montra Composites.
+                </p>
+              ) : (
+                <>
+                  <CompositionBar legs={portfolio.leaves} height={8} />
+
+                  <div className="overflow-hidden rounded-lg border border-border bg-background">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/40 hover:bg-muted/40">
+                          <TableHead>Leaf token</TableHead>
+                          <TableHead className="text-right">Portfolio share</TableHead>
+                          <TableHead className="text-right">Est. USD exposure</TableHead>
+                          <TableHead>Held via</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {portfolio.leaves.map((leaf) => {
                           const isOverlap = leaf.sources.length >= 2;
                           return (
-                            <tr key={leaf.address} className="hover:bg-[var(--bg-2)]/50">
-                              <td className="px-4 py-2.5">
+                            <TableRow key={leaf.address}>
+                              <TableCell>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-[var(--fg)]">
+                                  <span className="text-xs font-semibold text-foreground">
                                     {leaf.symbol}
                                   </span>
-                                  <span className="rounded bg-[var(--bg-3)] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--fg-3)]">
+                                  <Badge
+                                    variant="secondary"
+                                    className="px-1.5 py-0 text-[10px] capitalize"
+                                  >
                                     {leaf.kind}
-                                  </span>
+                                  </Badge>
                                   {isOverlap && (
-                                    <span className="rounded-full border border-[var(--gold)]/35 bg-[var(--gold)]/10 px-1.5 py-0.5 text-[9px] font-medium text-[var(--gold-2)]">
+                                    <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
                                       Overlap ×{leaf.sources.length}
-                                    </span>
+                                    </Badge>
                                   )}
                                 </div>
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono-tab text-[var(--silver)]">
+                              </TableCell>
+                              <TableCell className="text-right font-mono-tab text-xs text-foreground">
                                 {(leaf.weightBps / 100).toFixed(2)}%
-                              </td>
-                              <td className="px-4 py-2.5 text-right font-mono-tab text-[var(--fg)]">
+                              </TableCell>
+                              <TableCell className="text-right font-mono-tab text-xs text-foreground">
                                 {formatUsd(leaf.usd)}
-                              </td>
-                              <td className="px-4 py-2.5">
+                              </TableCell>
+                              <TableCell>
                                 <div className="flex flex-wrap gap-1.5">
                                   {leaf.sources.map((src) => (
-                                    <button
+                                    <Button
                                       key={src.address}
-                                      type="button"
+                                      variant="outline"
+                                      size="xs"
                                       onClick={() => onOpenXRay(src.address)}
-                                      className="cursor-pointer rounded border border-[var(--line-2)] bg-[var(--bg-2)] px-2 py-0.5 font-mono-tab text-[10px] text-[var(--fg-2)] transition hover:border-[var(--silver)]/45 hover:text-[var(--fg)]"
+                                      className="h-6 px-2 font-mono-tab text-[11px]"
                                     >
                                       {src.symbol} ({(src.contributionBps / 100).toFixed(1)}%)
-                                    </button>
+                                    </Button>
                                   ))}
                                 </div>
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
-                </div>
-              </>
-            )}
-          </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
 
-          {/* Alerts if holding stranded baskets */}
           {portfolio.strandedCount > 0 && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 px-4 py-3 text-xs text-[#f0958f]">
+            <div className="flex items-center gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
-                {portfolio.strandedCount} held basket{portfolio.strandedCount > 1 ? 's' : ''} contain
-                permanently stranded reward legs. Inspect before adding more capital.
+                {portfolio.strandedCount} held basket{portfolio.strandedCount > 1 ? 's' : ''}{' '}
+                contain permanently stranded reward legs.
               </span>
             </div>
           )}
 
           {/* Held positions */}
-          <div>
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--fg-2)]">
-              Held Positions ({meaningfulHeld.length})
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              Held positions ({meaningfulHeld.length})
             </h2>
             {!meaningfulHeld.length ? (
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-6 text-center text-xs text-[var(--fg-3)]">
+              <Card className="p-6 text-center text-xs text-muted-foreground">
                 No composite balances held by this address.
-              </div>
+              </Card>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {meaningfulHeld.map((item) => {
@@ -386,26 +374,25 @@ export function PortfolioXRay({
                         ? shares * full.value.usd
                         : null;
                   return (
-                    <div
-                      key={full.address}
-                      className="flex flex-col justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4 transition hover:border-[var(--line-2)]"
-                    >
+                    <Card key={full.address} className="justify-between p-4">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-[var(--fg)]">{full.symbol}</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-semibold text-foreground">
+                              {full.symbol}
+                            </span>
                             {full.byMontra && <VerifiedBadge />}
                             {audit && <GradePill grade={audit.grade} />}
                           </div>
-                          <span className="font-mono-tab text-sm font-medium text-[var(--fg)]">
+                          <span className="font-mono-tab text-sm font-medium text-foreground">
                             {formatUsd(valUsd)}
                           </span>
                         </div>
-                        <p className="mt-1 font-mono-tab text-[11px] text-[var(--fg-3)]">
+                        <p className="mt-1 font-mono-tab text-xs text-muted-foreground">
                           {formatTokenAmount(item.balance, 18, 4)} shares · {full.legs.length} legs
                         </p>
                         {audit && audit.flags.length > 0 && (
-                          <div className="mt-2.5 flex flex-wrap gap-1">
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
                             {audit.flags
                               .filter((f) => f.code !== 'verified')
                               .slice(0, 3)
@@ -416,68 +403,59 @@ export function PortfolioXRay({
                         )}
                       </div>
 
-                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
-                        <button
-                          type="button"
-                          onClick={() => onOpenXRay(full.address)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-3 py-1 text-[11px] text-[var(--silver)] hover:border-[var(--silver)]/45"
-                        >
+                      <div className="mt-4 flex items-center justify-end gap-2 border-t border-border pt-3">
+                        <Button variant="outline" size="xs" onClick={() => onOpenXRay(full.address)}>
                           <Microscope className="h-3 w-3" />
                           X-Ray
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onSimulateExit(full.address)}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium text-[#0a0a0a] transition hover:brightness-105"
-                          style={{ background: 'var(--metal)' }}
-                        >
-                          <span>Simulate Exit</span>
+                        </Button>
+                        <Button size="xs" onClick={() => onSimulateExit(full.address)}>
+                          Simulate exit
                           <ArrowRight className="h-3 w-3" />
-                        </button>
+                        </Button>
                       </div>
-                    </div>
+                    </Card>
                   );
                 })}
               </div>
             )}
             {dustHeld.length > 0 && (
-              <p className="mt-3 text-[11px] text-[var(--fg-3)]">
-                + {dustHeld.length} dust position{dustHeld.length === 1 ? '' : 's'} (&lt;$0.01) excluded from overlap analysis:{' '}
-                <span className="font-mono-tab text-[var(--fg-2)]">
+              <p className="text-xs text-muted-foreground">
+                + {dustHeld.length} dust position{dustHeld.length === 1 ? '' : 's'} (&lt;$0.01)
+                excluded from overlap analysis:{' '}
+                <span className="font-mono-tab text-foreground">
                   {dustHeld.map((d) => d.composite.symbol).join(', ')}
                 </span>
               </p>
             )}
           </div>
 
-          {/* Created Composites */}
+          {/* Created composites */}
           {data && data.created.length > 0 && (
-            <div>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--fg-2)]">
-                Created by This Address ({data.created.length})
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-foreground">
+                Created by this address ({data.created.length})
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {data.created.map((c) => {
                   const full = byAddress.get(c.address.toLowerCase()) ?? c;
                   const audit = audits.get(full.address);
                   return (
-                    <button
+                    <Card
                       key={full.address}
-                      type="button"
+                      className="cursor-pointer p-3.5 transition-colors hover:border-zinc-700 hover:bg-secondary/40"
                       onClick={() => onOpenXRay(full.address)}
-                      className="cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-3.5 text-left transition hover:border-[var(--silver)]/40"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-tab text-xs font-semibold text-[var(--fg)]">
+                        <span className="font-mono-tab text-xs font-semibold text-foreground">
                           {full.symbol}
                         </span>
                         {audit && <GradePill grade={audit.grade} />}
                       </div>
-                      <p className="mt-1 truncate text-[11px] text-[var(--fg-3)]">{full.name}</p>
-                      <p className="mt-2 font-mono-tab text-xs text-[var(--silver)]">
+                      <p className="mt-1 truncate text-xs text-muted-foreground">{full.name}</p>
+                      <p className="mt-2 font-mono-tab text-xs text-foreground">
                         {formatUsd(full.heldUsd, { compact: true })} · {full.holders} holders
                       </p>
-                    </button>
+                    </Card>
                   );
                 })}
               </div>

@@ -1,122 +1,166 @@
+import { useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { explorerTxUrl, formatHype, formatTokenAmount, relativeTime } from '../lib/format';
 import type { ActivityItem } from '../lib/types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './ui/table';
 
 interface ActivityTapeProps {
   items: ActivityItem[];
   onOpenXRay: (address: string) => void;
 }
 
-const KIND_META: Record<string, { label: string; style: string }> = {
-  pool_buy: {
-    label: 'Pool Buy',
-    style: 'border-[#5ec28f]/35 bg-[#5ec28f]/10 text-[#86dbb0]',
-  },
-  pool_sell: {
-    label: 'Pool Sell',
-    style: 'border-[#e06c65]/35 bg-[#e06c65]/10 text-[#f0958f]',
-  },
-  mint: {
-    label: 'Mint',
-    style: 'border-[#5f8ff0]/35 bg-[#5f8ff0]/10 text-[#a9c4ff]',
-  },
-  redeem: {
-    label: 'Redeem',
-    style: 'border-[#e3c07b]/35 bg-[#e3c07b]/10 text-[#edd096]',
-  },
-  zap_in: {
-    label: 'Zap In',
-    style: 'border-[#5f8ff0]/40 bg-[#5f8ff0]/15 text-[#c7d9ff]',
-  },
-  zap_out: {
-    label: 'Zap Out',
-    style: 'border-[#e9b64a]/35 bg-[#e9b64a]/12 text-[#ffd27a]',
-  },
-  harvest: {
-    label: 'Harvest',
-    style: 'border-[#e9b64a]/45 bg-[#e9b64a]/15 text-[#ffd27a]',
-  },
+const KIND_META: Record<
+  string,
+  { label: string; variant: 'success' | 'destructive' | 'info' | 'warning' | 'secondary' }
+> = {
+  pool_buy: { label: 'Pool buy', variant: 'success' },
+  pool_sell: { label: 'Pool sell', variant: 'destructive' },
+  mint: { label: 'Mint', variant: 'info' },
+  redeem: { label: 'Redeem', variant: 'warning' },
+  zap_in: { label: 'Zap in', variant: 'info' },
+  zap_out: { label: 'Zap out', variant: 'warning' },
+  harvest: { label: 'Harvest', variant: 'warning' },
 };
 
+const FILTERS = [
+  { id: 'all', label: 'All events' },
+  { id: 'swap', label: 'Swaps' },
+  { id: 'primary', label: 'Mint & redeem' },
+  { id: 'zap', label: 'Zaps' },
+  { id: 'harvest', label: 'Harvests' },
+] as const;
+
+type ActivityFilter = (typeof FILTERS)[number]['id'];
+
 export function ActivityTape({ items, onOpenXRay }: ActivityTapeProps) {
+  const [filter, setFilter] = useState<ActivityFilter>('all');
+
+  const filtered = useMemo(() => {
+    if (filter === 'all') return items;
+    if (filter === 'swap') return items.filter((i) => i.kind === 'pool_buy' || i.kind === 'pool_sell');
+    if (filter === 'primary') return items.filter((i) => i.kind === 'mint' || i.kind === 'redeem');
+    if (filter === 'zap') return items.filter((i) => i.kind === 'zap_in' || i.kind === 'zap_out');
+    return items.filter((i) => i.kind === 'harvest');
+  }, [items, filter]);
+
   return (
-    <section id="activity" className="scroll-mt-24 pb-16">
-      <div className="mb-4">
-        <p className="font-mono-tab text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
-          Markets · On-Chain Tape
-        </p>
-        <h2 className="font-display mt-1 text-3xl tracking-tight text-[var(--fg)]">
-          Live Primary &amp; Pool Activity
-        </h2>
+    <section id="activity" className="scroll-mt-24 space-y-5 pt-6 pb-16">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Activity Tape</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Live primary mints, redeems, single-tx zaps, and secondary pool swaps.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FILTERS.map((f) => (
+            <Button
+              key={f.id}
+              variant={filter === f.id ? 'secondary' : 'outline'}
+              size="xs"
+              onClick={() => setFilter(f.id)}
+              className={
+                filter === f.id ? 'border-foreground/35 text-foreground' : 'text-muted-foreground'
+              }
+            >
+              {f.label}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)]">
-        <div className="divide-y divide-[var(--line)]">
-          {items.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-[var(--fg-3)]">
-              Loading recent Elysium activity…
-            </div>
-          ) : (
-            items.map((item) => {
-              const meta = KIND_META[item.kind] ?? {
-                label: item.kind.replace(/_/g, ' '),
-                style: 'border-[var(--line-2)] bg-[var(--bg-2)] text-[var(--fg-2)]',
-              };
-              const hypeNum = item.hype ? Number(item.hype) / 1e18 : null;
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="px-4">Event</TableHead>
+              <TableHead className="px-4">Composite</TableHead>
+              <TableHead className="px-4 text-right">Shares</TableHead>
+              <TableHead className="px-4 text-right">Size</TableHead>
+              <TableHead className="px-4 text-right">Time</TableHead>
+              <TableHead className="px-4 text-right">Block</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filtered.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                  {items.length === 0
+                    ? 'Loading recent Elysium activity…'
+                    : 'No events match this filter.'}
+                </TableCell>
+              </TableRow>
+            ) : (
+              filtered.map((item) => {
+                const meta = KIND_META[item.kind] ?? {
+                  label: item.kind.replace(/_/g, ' '),
+                  variant: 'secondary' as const,
+                };
+                const hypeNum = item.hype ? Number(item.hype) / 1e18 : null;
 
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs transition hover:bg-[var(--bg-2)]/70"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`inline-flex w-20 shrink-0 justify-center rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${meta.style}`}
-                    >
-                      {meta.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenXRay(item.composite)}
-                      className="cursor-pointer font-semibold text-[var(--fg)] hover:underline"
-                    >
-                      {item.symbol}
-                    </button>
-                    <span className="font-mono-tab text-[var(--fg-2)]">
-                      {formatTokenAmount(item.shares, 18, 4)} sh
-                    </span>
-                    {item.skipped && item.skipped.length > 0 && (
-                      <span className="rounded border border-[var(--bad)]/40 bg-[var(--bad)]/12 px-1.5 py-0.5 text-[10px] text-[#f0958f]">
-                        skipped {item.skipped.length}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-4 font-mono-tab text-[11px]">
-                    <span className="text-[var(--silver)]">
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={meta.variant} className="w-[76px] justify-center">
+                          {meta.label}
+                        </Badge>
+                        {item.skipped && item.skipped.length > 0 && (
+                          <Badge variant="destructive" className="text-[10px]">
+                            skipped {item.skipped.length}
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenXRay(item.composite)}
+                        className="cursor-pointer text-xs font-semibold text-foreground hover:underline"
+                      >
+                        {item.symbol}
+                      </button>
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-mono-tab text-xs text-muted-foreground">
+                      {formatTokenAmount(item.shares, 18, 4)}
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-mono-tab text-xs text-foreground">
                       {hypeNum !== null && Number.isFinite(hypeNum) && hypeNum > 0
                         ? formatHype(hypeNum)
                         : 'In-kind'}
-                    </span>
-                    <span className="w-14 text-right text-[var(--fg-3)]">
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-mono-tab text-xs text-muted-foreground">
                       {relativeTime(item.t)}
-                    </span>
-                    <a
-                      href={explorerTxUrl(item.txHash)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[var(--fg-3)] transition hover:text-[var(--silver)]"
-                    >
-                      <span>#{item.block}</span>
-                      <ArrowUpRight className="h-3 w-3" />
-                    </a>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+                    </TableCell>
+                    <TableCell className="px-4 py-2.5 text-right font-mono-tab text-xs">
+                      <a
+                        href={explorerTxUrl(item.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                      >
+                        <span>#{item.block}</span>
+                        <ArrowUpRight className="h-3 w-3" />
+                      </a>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </Card>
     </section>
   );
 }

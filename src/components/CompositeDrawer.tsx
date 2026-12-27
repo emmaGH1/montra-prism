@@ -45,6 +45,29 @@ import type {
   OnChainCompositeState,
 } from '../lib/types';
 import { CompositionBar, CopyButton, FlagPill, GradePill, VerifiedBadge } from './Icons';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from './ui/card';
+import { Checkbox } from './ui/checkbox';
+import { Dialog, DialogTitle, SheetContent } from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Separator } from './ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './ui/table';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 type DrawerTab = 'recipe' | 'exit' | 'holders';
 
@@ -95,7 +118,6 @@ export function CompositeDrawer({
   const [txHash, setTxHash] = useState<`0x${string}` | null>(null);
   const [txError, setTxError] = useState<string | null>(null);
 
-  // Reset per composite
   useEffect(() => {
     setSkippedIndices(new Set());
     setTxHash(null);
@@ -105,7 +127,6 @@ export function CompositeDrawer({
     setTab(initialTab);
   }, [summary.address, initialTab]);
 
-  // Escape key closes drawer
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -114,7 +135,6 @@ export function CompositeDrawer({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Fetch API detail & holders
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -152,7 +172,6 @@ export function CompositeDrawer({
     }
   }, [sharesInput]);
 
-  // Fetch independent Elysium RPC verification & previewRedeem
   useEffect(() => {
     let active = true;
     setChainLoading(true);
@@ -162,7 +181,6 @@ export function CompositeDrawer({
       .then((res) => {
         if (!active) return;
         setChainState(res);
-        // Auto-fill real balance once per composite+wallet if > 0
         const key = `${summary.address}:${activeWalletAddress ?? ''}`;
         if (
           activeWalletAddress &&
@@ -220,7 +238,6 @@ export function CompositeDrawer({
     return mask;
   }, [skippedIndices]);
 
-  // Compute minOut[] matching contract's rising-address order
   const exitBreakdown = useMemo(() => {
     const bpsKeep = BigInt(Math.round((100 - slippagePct) * 100));
     const rows = recipeSorted.map((leg, i) => {
@@ -333,125 +350,110 @@ export function CompositeDrawer({
   const canExecuteRedeem = walletAddress !== null && userBalanceWei >= parsedSharesWei;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
+    <Dialog open modal={false} onOpenChange={(open) => { if (!open) onClose(); }}>
+      {/* Custom non-modal backdrop so floating Walkthrough dock at z-[60] stays clickable */}
       <div
-        className="absolute inset-0 bg-black/72 backdrop-blur-[2px]"
+        className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px]"
         onClick={onClose}
+        aria-hidden="true"
       />
 
-      {/* Drawer panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-[var(--line-2)] bg-[var(--bg)] shadow-2xl">
+      <SheetContent
+        onInteractOutside={(e) => e.preventDefault()}
+        className="z-50"
+      >
         {/* Header */}
-        <div className="border-b border-[var(--line)] bg-[var(--bg-1)] px-5 pt-5 pb-4 sm:px-6">
+        <div className="border-b border-border bg-card px-5 pt-5 pb-4 sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-2xl text-[var(--fg)]">{summary.name}</h2>
+                <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
+                  {summary.name}
+                </DialogTitle>
                 {summary.byMontra && <VerifiedBadge />}
-                <span className="font-mono-tab text-xs text-[var(--fg-3)]">{summary.symbol}</span>
+                <span className="font-mono-tab text-xs text-muted-foreground">
+                  {summary.symbol}
+                </span>
                 <GradePill grade={audit.grade} />
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--fg-2)]">
-                <span className="font-mono-tab text-[var(--silver)]">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="font-mono-tab text-foreground">
                   {shortAddress(summary.address, 8, 6)}
                 </span>
                 <CopyButton value={summary.address} label="Address" />
-                <a
-                  href={explorerAddressUrl(summary.address)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--line-2)] bg-[var(--bg-2)] px-2 py-1 text-[var(--fg-2)] transition hover:text-[var(--fg)]"
-                >
-                  Explorer <ExternalLink className="h-3 w-3" />
-                </a>
-                <a
-                  href={montraCompositeUrl(summary.address)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--line-2)] bg-[var(--bg-2)] px-2 py-1 text-[var(--fg-2)] transition hover:text-[var(--fg)]"
-                >
-                  Montra <ArrowUpRight className="h-3 w-3" />
-                </a>
+                <Button variant="outline" size="xs" asChild>
+                  <a href={explorerAddressUrl(summary.address)} target="_blank" rel="noreferrer">
+                    Explorer <ExternalLink className="h-3 w-3" />
+                  </a>
+                </Button>
+                <Button variant="outline" size="xs" asChild>
+                  <a href={montraCompositeUrl(summary.address)} target="_blank" rel="noreferrer">
+                    Montra <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </Button>
               </div>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={onClose}
               aria-label="Close drawer"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] text-[var(--fg-2)] transition hover:text-[var(--fg)]"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
 
-          {/* Independent Elysium RPC Verification Strip */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 font-mono-tab text-[11px]">
+          {/* Contract proof row */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-border bg-background px-3 py-2 font-mono-tab text-xs">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck
                 className={`h-3.5 w-3.5 ${
-                  chainState?.isComposite ? 'text-[var(--good)]' : 'text-[var(--warn)]'
+                  chainState?.isComposite ? 'text-emerald-400' : 'text-amber-400'
                 }`}
               />
               {chainLoading && !chainState
-                ? 'Verifying on Elysium RPC…'
+                ? 'Verifying on-chain…'
                 : chainError
                   ? 'RPC verify error'
                   : chainState?.isComposite
-                    ? 'factory.isComposite = true'
+                    ? 'isComposite = true'
                     : 'Not verified on factory'}
             </span>
             {chainState && (
               <>
-                <span className="text-[var(--fg-3)]">
+                <span className="text-muted-foreground">
                   Supply{' '}
-                  <span className="text-[var(--silver)]">
+                  <span className="text-foreground">
                     {formatTokenAmount(chainState.totalSupply, 18, 2)}
                   </span>
                 </span>
-                <span className="text-[var(--fg-3)]">
+                <span className="text-muted-foreground">
                   claimMask{' '}
-                  <span className="text-[var(--gold-2)]">
+                  <span className="text-amber-400">
                     {maskToBinary(chainState.claimMask, Math.max(1, chainState.assets.length))}
                   </span>
-                </span>
-                <span className="text-[var(--fg-3)]">
-                  #{chainState.blockNumber.toLocaleString('en-US')}
                 </span>
               </>
             )}
           </div>
 
-          {/* Tabs */}
-          <div className="mt-4 flex items-center gap-1">
-            {(
-              [
-                { id: 'recipe', label: 'Recipe & Pools' },
-                { id: 'exit', label: 'Unstoppable Exit & Harvest' },
-                { id: 'holders', label: 'Holders & Nesting' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTab(t.id)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                  tab === t.id
-                    ? 'bg-[var(--bg-3)] text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
-                    : 'text-[var(--fg-2)] hover:text-[var(--fg)]'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            value={tab}
+            onValueChange={(v) => setTab(v as DrawerTab)}
+            className="mt-4"
+          >
+            <TabsList>
+              <TabsTrigger value="recipe">Overview</TabsTrigger>
+              <TabsTrigger value="exit">Exit &amp; Harvest</TabsTrigger>
+              <TabsTrigger value="holders">Holders</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-          {/* Flag summary strip */}
           {audit.flags.length > 0 && (
             <div className="mb-5 flex flex-wrap gap-1.5">
               {audit.flags.map((f) => (
@@ -461,30 +463,29 @@ export function CompositeDrawer({
           )}
 
           {loading ? (
-            <div className="py-16 text-center text-sm text-[var(--fg-3)]">
+            <div className="py-16 text-center text-sm text-muted-foreground">
               Loading live recipe, pools, and holders…
             </div>
           ) : loadError ? (
-            <div className="rounded-lg border border-[var(--bad)]/35 bg-[var(--bad)]/10 p-4 text-xs text-[#f0958f]">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">
               {loadError}
             </div>
           ) : tab === 'recipe' && detail ? (
             <div className="space-y-6">
-              {/* Passive weight drift chart bar */}
-              <div>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[var(--silver)]">
-                    Current Composition ({recipeSorted.length} fixed legs)
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-foreground">
+                    Composition ({recipeSorted.length} fixed legs)
                   </span>
-                  <div className="flex flex-wrap items-center gap-3 font-mono-tab text-[11px] text-[var(--fg-3)]">
+                  <div className="flex flex-wrap items-center gap-3 font-mono-tab text-muted-foreground">
                     {summary.launchUsd !== null && summary.launchUsd > 0 && (
                       <span>
                         Launch {formatUsd(summary.launchUsd)} →{' '}
-                        <span className="text-[var(--silver)]">{formatUsd(summary.value.usd)}</span>
+                        <span className="text-foreground">{formatUsd(summary.value.usd)}</span>
                         {summary.change30dPct !== null && (
                           <span
                             className={`ml-1 ${
-                              summary.change30dPct >= 0 ? 'text-[var(--good)]' : 'text-[var(--bad)]'
+                              summary.change30dPct >= 0 ? 'text-emerald-400' : 'text-red-400'
                             }`}
                           >
                             ({formatPct(summary.change30dPct)})
@@ -498,186 +499,182 @@ export function CompositeDrawer({
                 <CompositionBar legs={recipeSorted} height={8} />
               </div>
 
-              {/* Recursive Spectrum Look-Through (only for nested composites) */}
               {decomposition.isNested && (
-                <div className="rounded-xl border border-[var(--gold)]/35 bg-[var(--gold)]/8 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--gold-2)]">
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-300">
                       <Layers className="h-3.5 w-3.5" />
-                      Nested Basket · Expanded across {decomposition.maxDepth} layers ({decomposition.leaves.length} leaf tokens)
+                      Nested basket · {decomposition.maxDepth} layers ({decomposition.leaves.length}{' '}
+                      leaf tokens)
                     </span>
                     {decomposition.overlaps.length > 0 && (
-                      <span className="font-mono-tab text-[10px] text-[var(--gold)]">
-                        {decomposition.overlaps.length} overlap{decomposition.overlaps.length > 1 ? 's' : ''}
-                      </span>
+                      <Badge variant="warning" className="font-mono-tab text-[11px]">
+                        {decomposition.overlaps.length} overlap
+                        {decomposition.overlaps.length > 1 ? 's' : ''}
+                      </Badge>
                     )}
                   </div>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono-tab text-[10px]">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono-tab text-[11px]">
                     {decomposition.leaves.map((leaf) => (
-                      <span
+                      <Badge
                         key={leaf.address}
-                        title={leaf.sources.map((s) => `${s.symbol}: ${(s.contributionBps / 100).toFixed(1)}%`).join(' + ')}
-                        className={`rounded border px-2 py-0.5 ${
-                          leaf.sources.length >= 2
-                            ? 'border-[var(--gold)]/45 bg-[var(--bg)] text-[var(--gold-2)]'
-                            : 'border-[var(--line-2)] bg-[var(--bg)]/80 text-[var(--silver)]'
-                        }`}
+                        variant={leaf.sources.length >= 2 ? 'warning' : 'secondary'}
+                        title={leaf.sources
+                          .map((s) => `${s.symbol}: ${(s.contributionBps / 100).toFixed(1)}%`)
+                          .join(' + ')}
+                        className="font-mono-tab"
                       >
                         {leaf.symbol} {(leaf.weightBps / 100).toFixed(1)}%
                         {leaf.sources.length >= 2 ? ` (×${leaf.sources.length})` : ''}
-                      </span>
+                      </Badge>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Compact Lending Collateral Summary */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-1)] px-4 py-3 text-xs">
-                <div>
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
-                    Lending Collateral Assessment
-                  </p>
-                  <p className="mt-0.5 text-[var(--fg-2)]">
-                    Oracle{' '}
-                    <span className={collateral.oraclePass ? 'font-mono-tab text-[var(--good)]' : 'font-mono-tab text-[var(--bad)]'}>
-                      {collateral.oraclePass ? 'PASS' : 'REJECT'}
-                    </span>
-                    {collateral.weakestLeg && (
-                      <span className="text-[var(--fg-3)]">
-                        {' '}· Weakest: {collateral.weakestLeg.symbol}
+              <Card>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+                  <div>
+                    <p className="font-medium text-foreground">Lending collateral assessment</p>
+                    <p className="mt-0.5 text-muted-foreground">
+                      Oracle{' '}
+                      <span
+                        className={
+                          collateral.oraclePass
+                            ? 'font-mono-tab text-emerald-400'
+                            : 'font-mono-tab text-red-400'
+                        }
+                      >
+                        {collateral.oraclePass ? 'Pass' : 'Reject'}
                       </span>
-                    )}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4 font-mono-tab">
-                  <div className="text-right">
-                    <p className="text-[10px] text-[var(--fg-3)]">Max LTV</p>
-                    <p className="text-[var(--gold-2)]">{collateral.maxLtvPct}%</p>
+                      {collateral.weakestLeg && (
+                        <span> · Weakest: {collateral.weakestLeg.symbol}</span>
+                      )}
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-[var(--fg-3)]">Haircut</p>
-                    <p className="text-[var(--silver)]">{collateral.haircutPct}%</p>
+                  <div className="flex items-center gap-5 font-mono-tab">
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Max LTV</p>
+                      <p className="text-sm font-medium text-amber-400">{collateral.maxLtvPct}%</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-muted-foreground">Haircut</p>
+                      <p className="text-sm font-medium text-foreground">{collateral.haircutPct}%</p>
+                    </div>
                   </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
 
-              {/* Recipe table */}
-              <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)]">
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[540px] border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--line)] bg-[var(--bg-2)]/60 text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
-                        <th className="px-3.5 py-2.5"># · Asset</th>
-                        <th className="px-3.5 py-2.5 text-right" title="Compares current weights against birth token amounts valued at current prices (shows reward/balance accrual shift)">
-                          Weight (Reward Shift)
-                        </th>
-                        <th className="px-3.5 py-2.5 text-right">Per Share</th>
-                        <th className="px-3.5 py-2.5">Zap Route</th>
-                        <th className="px-3.5 py-2.5">Rewards</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--line)]">
-                      {recipeSorted.map((leg) => {
-                        const driftBps = leg.weightBps - leg.birthWeightBps;
-                        const isStranded =
-                          leg.rewards === 'stranded' ||
-                          strandedSet.has(leg.address.toLowerCase());
-                        const perShareGrew =
-                          safeBigInt(leg.perShare) > safeBigInt(leg.birthPerShare);
-                        const hops = leg.route?.hops ?? [];
+              <Card className="overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead>Asset</TableHead>
+                      <TableHead
+                        className="text-right"
+                        title="Compares current weights against birth amounts valued at current prices"
+                      >
+                        Weight (shift)
+                      </TableHead>
+                      <TableHead className="text-right">Per share</TableHead>
+                      <TableHead>Zap route</TableHead>
+                      <TableHead>Rewards</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recipeSorted.map((leg) => {
+                      const driftBps = leg.weightBps - leg.birthWeightBps;
+                      const isStranded =
+                        leg.rewards === 'stranded' || strandedSet.has(leg.address.toLowerCase());
+                      const perShareGrew = safeBigInt(leg.perShare) > safeBigInt(leg.birthPerShare);
+                      const hops = leg.route?.hops ?? [];
 
-                        return (
-                          <tr key={leg.address}>
-                            <td className="px-3.5 py-2.5">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono-tab text-[10px] text-[var(--fg-3)]">
-                                  {leg.position}
-                                </span>
-                                <div>
-                                  <p className="font-medium text-[var(--fg)]">{leg.symbol}</p>
-                                  <p className="font-mono-tab text-[10px] text-[var(--fg-3)]">
-                                    {shortAddress(leg.address)}
-                                  </p>
-                                </div>
+                      return (
+                        <TableRow key={leg.address}>
+                          <TableCell className="text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono-tab text-muted-foreground">
+                                {leg.position}
+                              </span>
+                              <div>
+                                <p className="font-medium text-foreground">{leg.symbol}</p>
+                                <p className="font-mono-tab text-[11px] text-muted-foreground">
+                                  {shortAddress(leg.address)}
+                                </p>
                               </div>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-right font-mono-tab">
-                              <p className="text-[var(--fg)]">
-                                {(leg.weightBps / 100).toFixed(2)}%
-                              </p>
-                              <p
-                                className={`text-[10px] ${
-                                  driftBps === 0
-                                    ? 'text-[var(--fg-3)]'
-                                    : driftBps > 0
-                                      ? 'text-[var(--good)]'
-                                      : 'text-[var(--bad)]'
-                                }`}
-                              >
-                                {driftBps === 0
-                                  ? 'base recipe'
-                                  : `${driftBps > 0 ? '+' : ''}${(driftBps / 100).toFixed(2)}% bal`}
-                              </p>
-                            </td>
-                            <td className="px-3.5 py-2.5 text-right font-mono-tab">
-                              <p className="text-[var(--silver)]">
-                                {formatTokenAmount(leg.perShare, leg.decimals, 4)}
-                              </p>
-                              {perShareGrew && (
-                                <p className="text-[10px] text-[var(--gold)]">↑ accrued</p>
-                              )}
-                            </td>
-                            <td className="px-3.5 py-2.5 text-[11px] text-[var(--fg-2)]">
-                              {leg.kind === 'wrapped' ? (
-                                <span className="text-[var(--silver)]">Wrap HYPE</span>
-                              ) : hops.length === 0 ? (
-                                <span className="text-[var(--warn)]">In-kind only</span>
-                              ) : (
-                                <span className="font-mono-tab text-[10px]">
-                                  {hops.map((h) => formatRouteHop(h)).join(' → ')}
-                                </span>
-                              )}
-                            </td>
-                            <td className="px-3.5 py-2.5">
-                              {isStranded ? (
-                                <span className="inline-flex items-center gap-1 rounded border border-[var(--bad)]/40 bg-[var(--bad)]/12 px-1.5 py-0.5 text-[10px] text-[#f0958f]">
-                                  <AlertTriangle className="h-3 w-3" />
-                                  Stranded
-                                </span>
-                              ) : leg.claims ? (
-                                <span className="inline-flex items-center gap-1 rounded border border-[var(--good)]/35 bg-[var(--good)]/10 px-1.5 py-0.5 text-[10px] text-[#86dbb0]">
-                                  <CheckCircle2 className="h-3 w-3" />
-                                  Collected
-                                </span>
-                              ) : (
-                                <span className="text-[10px] text-[var(--fg-3)]">None</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono-tab text-xs">
+                            <p className="text-foreground">{(leg.weightBps / 100).toFixed(2)}%</p>
+                            <p
+                              className={`text-[11px] ${
+                                driftBps === 0
+                                  ? 'text-muted-foreground'
+                                  : driftBps > 0
+                                    ? 'text-emerald-400'
+                                    : 'text-red-400'
+                              }`}
+                            >
+                              {driftBps === 0
+                                ? 'base recipe'
+                                : `${driftBps > 0 ? '+' : ''}${(driftBps / 100).toFixed(2)}% bal`}
+                            </p>
+                          </TableCell>
+                          <TableCell className="text-right font-mono-tab text-xs">
+                            <p className="text-foreground">
+                              {formatTokenAmount(leg.perShare, leg.decimals, 4)}
+                            </p>
+                            {perShareGrew && (
+                              <p className="text-[11px] text-amber-400">↑ accrued</p>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {leg.kind === 'wrapped' ? (
+                              <span className="text-foreground">Wrap HYPE</span>
+                            ) : hops.length === 0 ? (
+                              <span className="text-amber-400">In-kind only</span>
+                            ) : (
+                              <span className="font-mono-tab text-[11px]">
+                                {hops.map((h) => formatRouteHop(h)).join(' → ')}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {isStranded ? (
+                              <Badge variant="destructive" className="text-[11px]">
+                                <AlertTriangle className="h-3 w-3" />
+                                Stranded
+                              </Badge>
+                            ) : leg.claims ? (
+                              <Badge variant="success" className="text-[11px]">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Collected
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">None</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </Card>
 
-              {/* Multi-pool audit */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--fg-2)]">
-                    Secondary Uniswap v4 Pools ({detail.pools.length})
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Secondary Uniswap v4 pools ({detail.pools.length})
                   </h3>
                   {detail.pools.length > 1 && (
-                    <span className="text-[11px] text-[var(--warn)]">
-                      Inspect fee tiers before swapping
-                    </span>
+                    <span className="text-xs text-amber-400">Inspect fee tiers before swapping</span>
                   )}
                 </div>
 
                 {detail.pools.length === 0 ? (
-                  <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4 text-xs text-[var(--fg-3)]">
+                  <Card className="p-4 text-xs text-muted-foreground">
                     No secondary pool exists yet. Use primary mint/redeem or Zap (if supported).
-                  </div>
+                  </Card>
                 ) : (
                   <div className="space-y-2">
                     {detail.pools.map((pool) => {
@@ -687,41 +684,38 @@ export function CompositeDrawer({
                       return (
                         <div
                           key={pool.poolId}
-                          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3.5 text-xs ${
                             pool.main
-                              ? 'border-[var(--silver)]/35 bg-[var(--bg-2)]'
+                              ? 'border-foreground/30 bg-secondary/50'
                               : highFee || isEmpty
-                                ? 'border-[var(--bad)]/30 bg-[var(--bad)]/5'
-                                : 'border-[var(--line)] bg-[var(--bg-1)]'
+                                ? 'border-red-500/30 bg-red-500/5'
+                                : 'border-border bg-card'
                           }`}
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono-tab font-medium text-[var(--fg)]">
+                              <span className="font-mono-tab font-medium text-foreground">
                                 Fee {formatFeeTier(pool.fee)}
                               </span>
-                              {pool.main && (
-                                <span className="rounded-full border border-[var(--good)]/40 bg-[var(--good)]/10 px-2 py-0.5 text-[10px] font-medium text-[#86dbb0]">
-                                  Main Pool
-                                </span>
-                              )}
+                              {pool.main && <Badge variant="success">Main pool</Badge>}
                               {!pool.main && (highFee || isEmpty) && (
-                                <span className="rounded-full border border-[var(--bad)]/40 bg-[var(--bad)]/10 px-2 py-0.5 text-[10px] font-medium text-[#f0958f]">
-                                  {isEmpty ? 'Empty / Decoy' : 'High Fee'}
-                                </span>
+                                <Badge variant="destructive">
+                                  {isEmpty ? 'Empty / decoy' : 'High fee'}
+                                </Badge>
                               )}
                             </div>
-                            <p className="mt-1 font-mono-tab text-[10px] text-[var(--fg-3)]">
+                            <p className="mt-1 font-mono-tab text-[11px] text-muted-foreground">
                               ID {shortAddress(pool.poolId, 10, 6)} · {pool.swaps} swaps
                             </p>
                           </div>
 
                           <div className="text-right font-mono-tab">
-                            <p className="text-[var(--fg)]">
+                            <p className="text-foreground">
                               {pool.price ? formatHype(Number(pool.price)) : '—'}
                             </p>
-                            <p className="text-[10px] text-[var(--fg-3)]">
-                              Depth {formatHype(depth)} · Vol {formatHype(weiToNumber(pool.volumeHype, 18), { suffix: false })}
+                            <p className="text-[11px] text-muted-foreground">
+                              Depth {formatHype(depth)} · Vol{' '}
+                              {formatHype(weiToNumber(pool.volumeHype, 18), { suffix: false })}
                             </p>
                           </div>
                         </div>
@@ -731,25 +725,22 @@ export function CompositeDrawer({
                 )}
               </div>
 
-              {/* Lifetime primary/zap stats */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
                   { label: 'Mints', val: String(detail.totals.mints ?? 0) },
                   { label: 'Redeems', val: String(detail.totals.redeems ?? 0) },
-                  { label: 'Zap Buys', val: String(detail.totals.zapBuys ?? 0) },
+                  { label: 'Zap buys', val: String(detail.totals.zapBuys ?? 0) },
                   {
-                    label: 'Zap HYPE In',
+                    label: 'Zap HYPE in',
                     val: formatHype(weiToNumber(detail.totals.zapHypeIn, 18), { suffix: false }),
                   },
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--bg-1)] p-3"
+                    className="rounded-lg border border-border bg-card p-3"
                   >
-                    <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                      {stat.label}
-                    </p>
-                    <p className="mt-1 font-mono-tab text-sm font-medium text-[var(--silver)]">
+                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+                    <p className="mt-1 font-mono-tab text-sm font-semibold text-foreground">
                       {stat.val}
                     </p>
                   </div>
@@ -757,10 +748,9 @@ export function CompositeDrawer({
               </div>
             </div>
           ) : tab === 'exit' ? (
-            <div className="space-y-6">
-              {/* Transaction feedback banner */}
+            <div className="space-y-5">
               {txHash && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--good)]/40 bg-[var(--good)]/10 p-3.5 text-xs text-[#86dbb0]">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-300">
                   <span>Transaction submitted on Elysium.</span>
                   <a
                     href={explorerTxUrl(txHash)}
@@ -773,171 +763,171 @@ export function CompositeDrawer({
                 </div>
               )}
               {txError && (
-                <div className="rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 p-3.5 text-xs text-[#f0958f]">
+                <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-xs text-red-400">
                   {txError}
                 </div>
               )}
 
-              {/* Permissionless harvest() */}
-              <div
-                className="rounded-xl border border-[var(--line-2)] p-4"
-                style={{ backgroundImage: 'var(--sheen-soft)', backgroundColor: 'var(--bg-1)' }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              {/* Harvest card */}
+              <Card>
+                <CardHeader className="gap-3 sm:flex-row sm:items-start">
                   <div>
-                    <div className="flex items-center gap-1.5 text-sm font-medium text-[var(--fg)]">
-                      <Sparkles className="h-4 w-4 text-[var(--gold)]" />
-                      Permissionless Reward Harvest
-                    </div>
-                    <p className="mt-1 max-w-md text-xs text-[var(--fg-2)]">
+                    <CardTitle className="flex items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-amber-400" />
+                      Permissionless reward harvest
+                    </CardTitle>
+                    <CardDescription className="mt-1">
                       Anyone can call{' '}
-                      <code className="font-mono-tab text-[var(--silver)]">
+                      <code className="font-mono-tab text-foreground">
                         harvest({claimMaskBigInt.toString()})
                       </code>{' '}
-                      to pull pending Montra launch-token holder rewards into this composite, raising
-                      every share&apos;s balance.
-                    </p>
+                      to pull pending Montra launch-token holder rewards into this basket.
+                    </CardDescription>
                   </div>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={handleHarvest}
                     disabled={txBusy !== null || claimMaskBigInt === 0n}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gold)]/45 bg-[var(--gold)]/15 px-3.5 py-1.5 text-xs font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/25 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {txBusy === 'harvest'
                       ? 'Sending…'
                       : claimMaskBigInt === 0n
-                        ? 'No Claim Legs'
+                        ? 'No claim legs'
                         : walletAddress
                           ? 'Call harvest()'
-                          : 'Connect to Harvest'}
-                  </button>
-                </div>
-
-                {summary.rewardsInside.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {summary.rewardsInside.map((r) => (
-                      <span
-                        key={r.address}
-                        className="rounded-md border border-[var(--line)] bg-[var(--bg)] px-2 py-1 font-mono-tab text-[11px] text-[var(--silver)]"
-                      >
-                        {r.symbol}: {formatTokenAmount(r.perShare, r.decimals, 5)} / sh ({formatUsd(r.usd)})
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <CopyButton value={harvestCalldata} label="Copy harvest calldata" />
-                  <CopyButton value={castHarvestCmd} label="Copy cast command" />
-                </div>
-              </div>
-
-              {/* Unstoppable skipMask Emergency Exit */}
-              <div
-                className="rounded-xl border border-[var(--line-2)] p-4"
-                style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-medium text-[var(--fg)]">
-                      Unstoppable In-Kind Exit (<code>skipMask</code>)
-                    </h3>
-                    <p className="mt-1 text-xs text-[var(--fg-2)]">
-                      Redeeming cannot be paused. If an underlying ERC-20 ever freezes, toggle{' '}
-                      <strong>Skip</strong> on that leg to leave it behind and withdraw every other
-                      asset directly from chain.
-                    </p>
-                  </div>
-                  <span className="rounded border border-[var(--line-2)] bg-[var(--bg)] px-2 py-1 font-mono-tab text-[10px] text-[var(--gold-2)]">
-                    skipMask = {maskToBinary(skipMaskBigInt, Math.max(1, recipeSorted.length))} ({skipMaskBigInt.toString()})
-                  </span>
-                </div>
-
-                {/* Amount + slippage */}
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--fg-2)]">
-                      <span>Shares to redeem</span>
-                      <span className="font-mono-tab text-[var(--fg-3)]">
-                        {activeWalletAddress
-                          ? `${isWatchMode ? 'Watching' : 'Bal'}: ${userBalanceNum.toFixed(4)}`
-                          : 'Simulation mode'}
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      value={sharesInput}
-                      onChange={(e) => setSharesInput(e.target.value)}
-                      className="w-full rounded-lg border border-[var(--line-2)] bg-[var(--bg)] px-3 py-2 font-mono-tab text-xs text-[var(--fg)] focus:border-[var(--silver)]/50 focus:outline-none"
-                    />
-                    {activeWalletAddress && userBalanceWei > 0n && (
-                      <div className="mt-1.5 flex gap-1.5">
-                        {[25, 50, 100].map((pct) => (
-                          <button
-                            key={pct}
-                            type="button"
-                            onClick={() => {
-                              const part = (userBalanceWei * BigInt(pct)) / 100n;
-                              setSharesInput(formatUnits(part, 18));
-                            }}
-                            className="cursor-pointer rounded border border-[var(--line)] bg-[var(--bg-2)] px-2 py-0.5 font-mono-tab text-[10px] text-[var(--fg-2)] hover:text-[var(--fg)]"
-                          >
-                            {pct}%
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <p className="mb-1 text-[11px] text-[var(--fg-2)]">minOut slippage buffer</p>
-                    <div className="flex gap-1.5">
-                      {[0.5, 1, 2].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setSlippagePct(s)}
-                          className={`flex-1 cursor-pointer rounded-lg border py-2 font-mono-tab text-xs transition ${
-                            slippagePct === s
-                              ? 'border-[var(--silver)]/50 bg-[var(--bg-3)] text-[var(--fg)]'
-                              : 'border-[var(--line)] bg-[var(--bg)] text-[var(--fg-2)] hover:text-[var(--fg)]'
-                          }`}
-                        >
-                          {s}%
-                        </button>
+                          : 'Connect to harvest'}
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {summary.rewardsInside.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {summary.rewardsInside.map((r) => (
+                        <Badge key={r.address} variant="outline" className="font-mono-tab">
+                          {r.symbol}: {formatTokenAmount(r.perShare, r.decimals, 5)} / sh (
+                          {formatUsd(r.usd)})
+                        </Badge>
                       ))}
                     </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CopyButton value={harvestCalldata} label="Copy harvest calldata" />
+                    <CopyButton value={castHarvestCmd} label="Copy cast command" />
                   </div>
-                </div>
+                </CardContent>
+              </Card>
 
-                {/* Leg toggle list from live previewRedeem() */}
-                <div className="mt-4 overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)]">
-                  <div className="divide-y divide-[var(--line)] text-xs">
+              {/* Exit form card */}
+              <Card>
+                <CardHeader>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <CardTitle>Unstoppable in-kind exit</CardTitle>
+                      <CardDescription className="mt-1">
+                        Redeeming cannot be paused. Uncheck any frozen ERC-20 leg to leave it behind
+                        and withdraw every other asset directly from chain.
+                      </CardDescription>
+                    </div>
+                    <Badge variant="outline" className="font-mono-tab text-[11px] text-amber-400">
+                      skipMask {maskToBinary(skipMaskBigInt, Math.max(1, recipeSorted.length))} (
+                      {skipMaskBigInt.toString()})
+                    </Badge>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-5">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="exit-shares">Shares to redeem</Label>
+                        <span className="font-mono-tab text-[11px] text-muted-foreground">
+                          {activeWalletAddress
+                            ? `${isWatchMode ? 'Watching' : 'Bal'}: ${userBalanceNum.toFixed(4)}`
+                            : 'Simulation mode'}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <Input
+                          id="exit-shares"
+                          type="text"
+                          value={sharesInput}
+                          onChange={(e) => setSharesInput(e.target.value)}
+                          className="pr-16 font-mono-tab text-xs"
+                        />
+                        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] font-medium text-muted-foreground">
+                          SHARES
+                        </span>
+                      </div>
+                      {activeWalletAddress && userBalanceWei > 0n && (
+                        <div className="flex gap-1.5">
+                          {[25, 50, 75, 100].map((pct) => (
+                            <Button
+                              key={pct}
+                              variant="outline"
+                              size="xs"
+                              className="h-6 px-2 font-mono-tab text-[11px]"
+                              onClick={() => {
+                                const part = (userBalanceWei * BigInt(pct)) / 100n;
+                                setSharesInput(formatUnits(part, 18));
+                              }}
+                            >
+                              {pct === 100 ? 'Max' : `${pct}%`}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>minOut slippage buffer</Label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[0.5, 1, 2].map((s) => (
+                          <Button
+                            key={s}
+                            variant={slippagePct === s ? 'secondary' : 'outline'}
+                            size="sm"
+                            onClick={() => setSlippagePct(s)}
+                            className={`h-9 font-mono-tab text-xs ${
+                              slippagePct === s ? 'border-foreground/40 text-foreground' : ''
+                            }`}
+                          >
+                            {s}%
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Leg toggle list with Radix Checkbox */}
+                  <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
                     {exitBreakdown.rows.map((row) => (
-                      <label
+                      <div
                         key={row.leg.address}
-                        className={`flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition ${
-                          row.skipped ? 'bg-[var(--bad)]/6 opacity-75' : 'hover:bg-[var(--bg-2)]/70'
+                        onClick={() => toggleSkip(row.idx)}
+                        className={`flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-xs transition-colors ${
+                          row.skipped ? 'bg-red-500/5 opacity-80' : 'hover:bg-secondary/40'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
+                        <div className="flex items-center gap-3">
+                          <Checkbox
+                            id={`skip-leg-${row.idx}`}
                             checked={!row.skipped}
-                            onChange={() => toggleSkip(row.idx)}
-                            className="h-3.5 w-3.5 accent-[#e4e6ea]"
+                            onCheckedChange={() => toggleSkip(row.idx)}
+                            onClick={(e) => e.stopPropagation()}
                           />
                           <div>
-                            <p className="font-medium text-[var(--fg)]">
-                              <span className="mr-1.5 font-mono-tab text-[10px] text-[var(--fg-3)]">
+                            <Label
+                              htmlFor={`skip-leg-${row.idx}`}
+                              className="cursor-pointer text-xs font-medium"
+                            >
+                              <span className="font-mono-tab text-muted-foreground">
                                 bit {row.idx}
                               </span>
-                              <span className={row.skipped ? 'line-through text-[var(--bad)]' : ''}>
+                              <span className={row.skipped ? 'text-red-400 line-through' : ''}>
                                 {row.leg.symbol}
                               </span>
-                            </p>
-                            <p className="font-mono-tab text-[10px] text-[var(--fg-3)]">
+                            </Label>
+                            <p className="mt-0.5 font-mono-tab text-[11px] text-muted-foreground">
                               {row.skipped
                                 ? 'Skipped (forfeited to remaining holders)'
                                 : `minOut: ${formatTokenAmount(row.minOut, row.leg.decimals, 5)}`}
@@ -945,121 +935,127 @@ export function CompositeDrawer({
                           </div>
                         </div>
                         <div className="text-right font-mono-tab">
-                          <p className={row.skipped ? 'line-through text-[var(--fg-3)]' : 'text-[var(--silver)]'}>
+                          <p
+                            className={
+                              row.skipped ? 'text-muted-foreground line-through' : 'text-foreground'
+                            }
+                          >
                             {formatTokenAmount(row.rawOut, row.leg.decimals, 5)}
                           </p>
-                          <p className="text-[10px] text-[var(--fg-3)]">
+                          <p className="text-[11px] text-muted-foreground">
                             {formatUsd(row.usdVal)}
                           </p>
                         </div>
-                      </label>
+                      </div>
                     ))}
                   </div>
-                </div>
 
-                {/* Recovered vs Forfeited summary */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-[var(--bg)]/80 px-3.5 py-3 text-xs">
-                  <div className="flex items-center gap-5 font-mono-tab">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                        Recovered
-                      </p>
-                      <p className="text-sm font-semibold text-[var(--good)]">
-                        {formatUsd(exitBreakdown.recoveredUsd)}
-                      </p>
+                  {/* Summary bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 text-xs">
+                    <div className="flex items-center gap-6 font-mono-tab">
+                      <div>
+                        <p className="text-muted-foreground">Recovered</p>
+                        <p className="text-sm font-semibold text-emerald-400">
+                          {formatUsd(exitBreakdown.recoveredUsd)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Forfeited</p>
+                        <p
+                          className={`text-sm font-semibold ${
+                            exitBreakdown.forfeitedUsd > 0
+                              ? 'text-red-400'
+                              : 'text-muted-foreground'
+                          }`}
+                        >
+                          {formatUsd(exitBreakdown.forfeitedUsd)}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
-                        Forfeited
-                      </p>
-                      <p
-                        className={`text-sm font-semibold ${
-                          exitBreakdown.forfeitedUsd > 0
-                            ? 'text-[var(--bad)]'
-                            : 'text-[var(--fg-3)]'
-                        }`}
-                      >
-                        {formatUsd(exitBreakdown.forfeitedUsd)}
-                      </p>
-                    </div>
+
+                    <Button
+                      size="sm"
+                      onClick={handleRedeem}
+                      disabled={txBusy !== null || (walletAddress !== null && !canExecuteRedeem)}
+                    >
+                      {txBusy === 'redeem'
+                        ? 'Sending…'
+                        : !walletAddress
+                          ? 'Connect to redeem'
+                          : canExecuteRedeem
+                            ? 'Execute redeem()'
+                            : 'Insufficient balance'}
+                    </Button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleRedeem}
-                    disabled={txBusy !== null || (walletAddress !== null && !canExecuteRedeem)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-45"
-                    style={{ background: 'var(--metal)' }}
-                  >
-                    {txBusy === 'redeem'
-                      ? 'Sending…'
-                      : !walletAddress
-                        ? 'Connect to Redeem'
-                        : canExecuteRedeem
-                          ? 'Execute Unstoppable redeem()'
-                          : 'Insufficient Balance'}
-                  </button>
-                </div>
+                  <Separator />
 
-                {/* Raw calldata & Foundry cast snippet */}
-                <div className="mt-4 rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--fg-2)]">
-                      <Terminal className="h-3.5 w-3.5" />
-                      Site-independent recovery payload
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {redeemCalldata && (
-                        <CopyButton value={redeemCalldata} label="Calldata" />
-                      )}
-                      <CopyButton value={castRedeemCmd} label="cast send" />
+                  {/* Calldata & cast snippet */}
+                  <div className="rounded-lg border border-border bg-background p-3">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                        <Terminal className="h-3.5 w-3.5 text-muted-foreground" />
+                        Recovery payload
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {redeemCalldata && (
+                          <CopyButton value={redeemCalldata} label="Calldata" />
+                        )}
+                        <CopyButton value={castRedeemCmd} label="cast send" />
+                      </div>
                     </div>
+                    <pre className="overflow-x-auto font-mono-tab text-[11px] leading-relaxed text-muted-foreground">
+                      {castRedeemCmd}
+                    </pre>
                   </div>
-                  <pre className="overflow-x-auto font-mono-tab text-[10px] leading-relaxed text-[var(--fg-3)]">
-                    {castRedeemCmd}
-                  </pre>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Top holders */}
-              <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)]">
-                <div className="border-b border-[var(--line)] bg-[var(--bg-2)]/60 px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
-                  Largest Holders ({holders.length} shown)
-                </div>
-                <div className="divide-y divide-[var(--line)] text-xs">
+              <Card className="overflow-hidden">
+                <CardHeader className="py-3.5">
+                  <CardTitle className="text-xs font-medium text-muted-foreground">
+                    Largest holders ({holders.length} shown)
+                  </CardTitle>
+                </CardHeader>
+                <div className="divide-y divide-border text-xs">
                   {holders.length === 0 ? (
-                    <div className="p-6 text-center text-[var(--fg-3)]">No holder rows available.</div>
+                    <div className="p-6 text-center text-muted-foreground">
+                      No holder rows available.
+                    </div>
                   ) : (
                     holders.slice(0, 15).map((h) => (
-                      <div key={h.address} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                      <div
+                        key={h.address}
+                        className="flex items-center justify-between gap-3 px-5 py-3"
+                      >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <a
                               href={explorerAddressUrl(h.address)}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-mono-tab text-[var(--silver)] hover:underline"
+                              className="font-mono-tab text-foreground hover:underline"
                             >
                               {shortAddress(h.address, 8, 6)}
                             </a>
                             {h.label && (
-                              <span className="rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-2 py-0.5 text-[10px] capitalize text-[var(--fg-2)]">
+                              <Badge variant="secondary" className="capitalize">
                                 {h.label}
-                              </span>
+                              </Badge>
                             )}
                           </div>
-                          <div className="mt-1.5 h-1 w-36 overflow-hidden rounded-full bg-[var(--bg-3)]">
+                          <div className="mt-1.5 h-1 w-36 overflow-hidden rounded-full bg-secondary">
                             <div
-                              className="h-full bg-[var(--silver)]/80"
+                              className="h-full bg-foreground/80"
                               style={{ width: `${Math.min(100, Math.max(1, h.pct))}%` }}
                             />
                           </div>
                         </div>
                         <div className="text-right font-mono-tab">
-                          <p className="text-[var(--fg)]">{h.pct.toFixed(2)}%</p>
-                          <p className="text-[10px] text-[var(--fg-3)]">
+                          <p className="text-foreground">{h.pct.toFixed(2)}%</p>
+                          <p className="text-[11px] text-muted-foreground">
                             {formatTokenAmount(h.balance, 18, 3)} sh
                           </p>
                         </div>
@@ -1067,35 +1063,33 @@ export function CompositeDrawer({
                     ))
                   )}
                 </div>
-              </div>
+              </Card>
 
-              {/* Nested composites */}
-              <div>
-                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[var(--fg-2)]">
-                  <Layers className="h-3.5 w-3.5" />
-                  Composites Holding {summary.symbol} ({detail?.usedIn?.length ?? 0})
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <Layers className="h-4 w-4 text-muted-foreground" />
+                  Composites holding {summary.symbol} ({detail?.usedIn?.length ?? 0})
                 </div>
                 {!detail?.usedIn || detail.usedIn.length === 0 ? (
-                  <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4 text-xs text-[var(--fg-3)]">
+                  <Card className="p-4 text-xs text-muted-foreground">
                     No other composite currently holds {summary.symbol} inside its recipe.
-                  </div>
+                  </Card>
                 ) : (
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {detail.usedIn.map((parent) => (
-                      <button
+                      <Card
                         key={parent.address}
-                        type="button"
+                        className="cursor-pointer flex-row items-center justify-between p-3.5 text-xs transition-colors hover:border-zinc-700 hover:bg-secondary/40"
                         onClick={() => onSelectComposite(parent.address)}
-                        className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-3 text-left text-xs transition hover:border-[var(--silver)]/40"
                       >
                         <div>
-                          <p className="font-semibold text-[var(--fg)]">{parent.symbol}</p>
-                          <p className="font-mono-tab text-[10px] text-[var(--fg-3)]">
+                          <p className="font-semibold text-foreground">{parent.symbol}</p>
+                          <p className="font-mono-tab text-[11px] text-muted-foreground">
                             {shortAddress(parent.address)}
                           </p>
                         </div>
-                        <span className="text-[var(--silver)]">Open →</span>
-                      </button>
+                        <span className="font-medium text-foreground">Open →</span>
+                      </Card>
                     ))}
                   </div>
                 )}
@@ -1103,7 +1097,7 @@ export function CompositeDrawer({
             </div>
           )}
         </div>
-      </aside>
-    </div>
+      </SheetContent>
+    </Dialog>
   );
 }
