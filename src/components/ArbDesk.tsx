@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowRightLeft,
   ArrowUpRight,
+  Bell,
   Info,
   Microscope,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { DEEP_POOL_MIN_HYPE, simulateArbitrage } from '../lib/analytics';
 import {
@@ -16,7 +18,14 @@ import {
   safeNum,
   weiToNumber,
 } from '../lib/format';
-import type { CompositeAudit, CompositeDetail, CompositeSummary } from '../lib/types';
+import type {
+  Address,
+  CompositeAudit,
+  CompositeDetail,
+  CompositeSummary,
+  SpreadAlertEvent,
+  SpreadAlertRule,
+} from '../lib/types';
 import { Sparkline, VerifiedBadge } from './Icons';
 
 interface ArbDeskProps {
@@ -30,6 +39,7 @@ interface ArbDeskProps {
 }
 
 const PRESET_SIZES = [0.5, 1, 5, 10];
+const ALERT_STORAGE_KEY = 'prism_spread_alerts_v2';
 
 export function ArbDesk({
   composites,
@@ -42,6 +52,85 @@ export function ArbDesk({
 }: ArbDeskProps) {
   const [showThinPools, setShowThinPools] = useState(false);
   const [tradeSize, setTradeSize] = useState(1.0);
+  const [alertTarget, setAlertTarget] = useState<'any-deep' | Address>('any-deep');
+  const [alertThreshold, setAlertThreshold] = useState(50);
+  const [alertRules, setAlertRules] = useState<SpreadAlertRule[]>(() => {
+    try {
+      const raw = localStorage.getItem(ALERT_STORAGE_KEY);
+      if (raw) return JSON.parse(raw) as SpreadAlertRule[];
+    } catch {
+      // Ignore storage errors
+    }
+    return [
+      {
+        id: 'default-deep-50',
+        target: 'any-deep',
+        symbolLabel: 'Any Deep Pool',
+        thresholdBps: 50,
+        createdAt: Date.now(),
+      },
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ALERT_STORAGE_KEY, JSON.stringify(alertRules));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [alertRules]);
+
+  const triggeredAlerts = useMemo<SpreadAlertEvent[]>(() => {
+    const out: SpreadAlertEvent[] = [];
+    for (const rule of alertRules) {
+      if (rule.target === 'any-deep') {
+        for (const c of composites) {
+          const audit = audits.get(c.address);
+          if (audit?.hasDeepPool && audit.spreadBps !== null && Math.abs(audit.spreadBps) >= rule.thresholdBps) {
+            out.push({
+              ruleId: rule.id,
+              compositeAddress: c.address,
+              symbol: c.symbol,
+              spreadBps: audit.spreadBps,
+              thresholdBps: rule.thresholdBps,
+              direction: audit.spreadBps >= 0 ? 'above' : 'below',
+            });
+          }
+        }
+      } else {
+        const c = composites.find((x) => x.address.toLowerCase() === rule.target.toLowerCase());
+        const audit = c ? audits.get(c.address) : null;
+        if (c && audit && audit.spreadBps !== null && Math.abs(audit.spreadBps) >= rule.thresholdBps) {
+          out.push({
+            ruleId: rule.id,
+            compositeAddress: c.address,
+            symbol: c.symbol,
+            spreadBps: audit.spreadBps,
+            thresholdBps: rule.thresholdBps,
+            direction: audit.spreadBps >= 0 ? 'above' : 'below',
+          });
+        }
+      }
+    }
+    return out;
+  }, [alertRules, composites, audits]);
+
+  const addAlertRule = () => {
+    const label =
+      alertTarget === 'any-deep'
+        ? 'Any Deep Pool'
+        : composites.find((c) => c.address.toLowerCase() === alertTarget.toLowerCase())?.symbol ?? 'Basket';
+    setAlertRules((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        target: alertTarget,
+        symbolLabel: label,
+        thresholdBps: Math.max(5, alertThreshold),
+        createdAt: Date.now(),
+      },
+    ]);
+  };
 
   const pooledList = useMemo(() => {
     const items = composites.filter((c) => {
@@ -459,6 +548,90 @@ export function ArbDesk({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Live Spread Alerts Watchbar */}
+      <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-medium text-[var(--silver)]">
+            <Bell className="h-3.5 w-3.5 text-[var(--gold)]" />
+            <span>Live Spread Alerts</span>
+            {triggeredAlerts.length > 0 && (
+              <span className="rounded-full border border-[var(--gold)]/45 bg-[var(--gold)]/15 px-2 py-0.5 font-mono-tab text-[10px] text-[var(--gold-2)]">
+                {triggeredAlerts.length} active
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              value={alertTarget}
+              onChange={(e) => setAlertTarget(e.target.value as 'any-deep' | Address)}
+              className="cursor-pointer rounded-md border border-[var(--line-2)] bg-[var(--bg)] px-2.5 py-1 text-[11px] text-[var(--silver)] focus:outline-none"
+            >
+              <option value="any-deep">Any Deep Pool</option>
+              {pooledList.map((c) => (
+                <option key={c.address} value={c.address}>
+                  {c.symbol}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min="5"
+              step="5"
+              value={alertThreshold}
+              onChange={(e) => setAlertThreshold(Math.max(5, Number(e.target.value) || 5))}
+              className="w-16 rounded-md border border-[var(--line-2)] bg-[var(--bg)] px-2 py-1 font-mono-tab text-[11px] text-[var(--fg)] focus:outline-none"
+            />
+            <span className="text-[11px] text-[var(--fg-3)]">bps</span>
+            <button
+              type="button"
+              onClick={addAlertRule}
+              className="cursor-pointer rounded-full border border-[var(--silver)]/35 bg-[var(--bg-2)] px-3 py-1 text-[11px] font-medium text-[var(--silver)] hover:border-[var(--silver)]/60"
+            >
+              + Alert
+            </button>
+          </div>
+        </div>
+
+        {(alertRules.length > 0 || triggeredAlerts.length > 0) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {triggeredAlerts.map((ev, idx) => (
+              <button
+                key={`${ev.ruleId}-${ev.compositeAddress}-${idx}`}
+                type="button"
+                onClick={() => onSelectComposite(ev.compositeAddress)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--gold)]/45 bg-[var(--gold)]/12 px-2.5 py-1 font-mono-tab text-[11px] text-[var(--gold-2)] transition hover:bg-[var(--gold)]/20"
+              >
+                <span>{ev.symbol}</span>
+                <span>{formatBps(ev.spreadBps)}</span>
+                <span className="text-[var(--gold)]/80">
+                  (≥{ev.thresholdBps})
+                </span>
+              </button>
+            ))}
+
+            {alertRules.map((rule) => (
+              <span
+                key={rule.id}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg)] px-2.5 py-1 text-[10px] text-[var(--fg-2)]"
+              >
+                <span>
+                  {rule.symbolLabel} ≥ {rule.thresholdBps} bps
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAlertRules((prev) => prev.filter((r) => r.id !== rule.id))}
+                  aria-label="Remove alert rule"
+                  className="cursor-pointer text-[var(--fg-3)] hover:text-[var(--fg)]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
