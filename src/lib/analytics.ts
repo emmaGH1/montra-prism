@@ -218,9 +218,10 @@ function computeNetProfitHype(
   netProfitHype: number;
   priceImpactRatio: number;
 } {
-  // Smooth constant-product-like price impact estimate anchored on API's depthHype
+  // Per Montra /docs/pricing, depthHype is the HYPE depth within 5% (500 bps) of spot price
+  // on the thinner side, so average execution impact is ~2.5% (250 bps) at size = depthHype.
   const effDepth = Math.max(depthHype, 0.0001);
-  const priceImpactRatio = sizeHype / (sizeHype + effDepth * 2);
+  const priceImpactRatio = Math.min(0.45, (0.025 * sizeHype) / (effDepth + 0.05 * sizeHype));
 
   const grossProfitHype = sizeHype * grossSpreadRatio;
   const poolFeeHype = sizeHype * poolFeeRatio;
@@ -456,22 +457,7 @@ export function decomposeWalletPortfolio(
   let strandedCount = 0;
   let harvestableCount = 0;
 
-  for (const item of heldItems) {
-    const shareCount = weiToNumber(item.balance, 18);
-    const valUsd =
-      item.usd !== null && Number.isFinite(item.usd)
-        ? item.usd
-        : item.composite.value.usd !== null
-          ? shareCount * item.composite.value.usd
-          : 0;
-    totalUsd += valUsd;
-    if (item.composite.stranded.length > 0) strandedCount += 1;
-    if (item.composite.rewardsInside.length > 0) harvestableCount += 1;
-  }
-
-  const leafMap = new Map<string, LeafExposure>();
-
-  for (const item of heldItems) {
+  const valued = heldItems.map((item) => {
     const shareCount = weiToNumber(item.balance, 18);
     const positionUsd =
       item.usd !== null && Number.isFinite(item.usd)
@@ -479,6 +465,20 @@ export function decomposeWalletPortfolio(
         : item.composite.value.usd !== null
           ? shareCount * item.composite.value.usd
           : 0;
+    totalUsd += positionUsd;
+    return { item, positionUsd };
+  });
+
+  // Ignore dust (< $0.01) when the wallet holds substantive positions so overlaps are real
+  const substantive =
+    totalUsd >= 1 ? valued.filter((v) => v.positionUsd >= 0.01) : valued;
+
+  const leafMap = new Map<string, LeafExposure>();
+
+  for (const { item, positionUsd } of substantive) {
+    if (item.composite.stranded.length > 0) strandedCount += 1;
+    if (item.composite.rewardsInside.length > 0) harvestableCount += 1;
+
     const positionWeight = totalUsd > 0 ? positionUsd / totalUsd : 0;
 
     // Enrich with global composite list if available for full recursive expansion
@@ -491,16 +491,51 @@ export function decomposeWalletPortfolio(
       const leafWeightInPortfolio = positionWeight * leaf.weightBps;
       const leafUsd = positionUsd * (leaf.weightBps / 10_000);
       const key = leaf.address.toLowerCase();
+
+      // Preserve intra-basket nested paths (e.g. DWSR7 -> ELON, DWSR7 -> COMPUTE)
+      // while linking each source chip to a valid clickable composite address.
+      const expandedSources = decomp.isNested
+        ? leaf.sources
+            .map((src) => {
+              const contribBps = positionWeight * src.contributionBps;
+              const contribUsd = positionUsd * (src.contributionBps / 10_000);
+              const isDirect = src.address.toLowerCase() === fullSummary.address.toLowerCase();
+              return {
+                symbol: isDirect
+                  ? `${fullSummary.symbol} (direct)`
+                  : `${fullSummary.symbol} → ${src.symbol}`,
+                address: src.address,
+                contributionBps: contribBps,
+                contributionUsd: contribUsd,
+              };
+            })
+            .filter((s) => s.contributionBps >= 1)
+        : leafWeightInPortfolio >= 1
+          ? [
+              {
+                symbol: fullSummary.symbol,
+                address: fullSummary.address,
+                contributionBps: leafWeightInPortfolio,
+                contributionUsd: leafUsd,
+              },
+            ]
+          : [];
+
       const existing = leafMap.get(key);
       if (existing) {
         existing.weightBps += leafWeightInPortfolio;
         existing.usd = (existing.usd ?? 0) + leafUsd;
-        existing.sources.push({
-          symbol: fullSummary.symbol,
-          address: fullSummary.address,
-          contributionBps: leafWeightInPortfolio,
-          contributionUsd: leafUsd,
-        });
+        for (const s of expandedSources) {
+          const match = existing.sources.find(
+            (e) => e.symbol === s.symbol && e.address.toLowerCase() === s.address.toLowerCase(),
+          );
+          if (match) {
+            match.contributionBps += s.contributionBps;
+            match.contributionUsd = (match.contributionUsd ?? 0) + (s.contributionUsd ?? 0);
+          } else {
+            existing.sources.push(s);
+          }
+        }
       } else {
         leafMap.set(key, {
           address: leaf.address,
@@ -508,14 +543,7 @@ export function decomposeWalletPortfolio(
           kind: leaf.kind,
           weightBps: leafWeightInPortfolio,
           usd: leafUsd,
-          sources: [
-            {
-              symbol: fullSummary.symbol,
-              address: fullSummary.address,
-              contributionBps: leafWeightInPortfolio,
-              contributionUsd: leafUsd,
-            },
-          ],
+          sources: expandedSources,
         });
       }
     }
@@ -526,7 +554,7 @@ export function decomposeWalletPortfolio(
 
   return {
     totalUsd,
-    heldCount: heldItems.length,
+    heldCount: substantive.length,
     nestedHeldCount,
     maxDepth,
     strandedCount,
