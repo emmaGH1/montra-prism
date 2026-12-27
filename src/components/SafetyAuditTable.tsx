@@ -7,6 +7,7 @@ import { CompositionBar, FlagPill, GradePill, VerifiedBadge } from './Icons';
 type FilterId =
   | 'all'
   | 'verified'
+  | 'nested'
   | 'deep'
   | 'rewards'
   | 'stranded'
@@ -31,6 +32,7 @@ export function SafetyAuditTable({ composites, audits, onOpenXRay }: SafetyAudit
     const c = {
       all: composites.length,
       verified: 0,
+      nested: 0,
       deep: 0,
       rewards: 0,
       stranded: 0,
@@ -40,6 +42,7 @@ export function SafetyAuditTable({ composites, audits, onOpenXRay }: SafetyAudit
     for (const item of composites) {
       const a = audits.get(item.address);
       if (item.byMontra) c.verified += 1;
+      if (a?.isNested) c.nested += 1;
       if (a?.hasDeepPool) c.deep += 1;
       if (item.rewardsInside.length > 0) c.rewards += 1;
       if (item.stranded.length > 0) c.stranded += 1;
@@ -52,6 +55,7 @@ export function SafetyAuditTable({ composites, audits, onOpenXRay }: SafetyAudit
   const filterChips: Array<{ id: FilterId; label: string; count: number }> = [
     { id: 'all', label: 'All', count: counts.all },
     { id: 'verified', label: 'Montra Verified', count: counts.verified },
+    { id: 'nested', label: 'Nested', count: counts.nested },
     { id: 'deep', label: 'Deep Pools', count: counts.deep },
     { id: 'rewards', label: 'Rewards Inside', count: counts.rewards },
     { id: 'stranded', label: 'Stranded Rewards', count: counts.stranded },
@@ -64,6 +68,7 @@ export function SafetyAuditTable({ composites, audits, onOpenXRay }: SafetyAudit
     const filtered = composites.filter((c) => {
       const audit = audits.get(c.address);
       if (filter === 'verified' && !c.byMontra) return false;
+      if (filter === 'nested' && !audit?.isNested) return false;
       if (filter === 'deep' && !audit?.hasDeepPool) return false;
       if (filter === 'rewards' && c.rewardsInside.length === 0) return false;
       if (filter === 'stranded' && c.stranded.length === 0) return false;

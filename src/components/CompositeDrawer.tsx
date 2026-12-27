@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchCompositeDetail, fetchCompositeHolders } from '../lib/api';
+import { assessCollateral, decomposeCompositeRecursive } from '../lib/analytics';
 import {
   encodeHarvestCalldata,
   encodeRedeemCalldata,
@@ -48,8 +49,12 @@ type DrawerTab = 'recipe' | 'exit' | 'holders';
 interface CompositeDrawerProps {
   summary: CompositeSummary;
   audit: CompositeAudit;
+  byAddress: Map<string, CompositeSummary>;
   factoryAddress: Address;
   walletAddress: Address | null;
+  activeWalletAddress: Address | null;
+  isWatchMode: boolean;
+  initialTab?: DrawerTab;
   onConnectWallet: () => void;
   onClose: () => void;
   onSelectComposite: (address: string) => void;
@@ -58,13 +63,17 @@ interface CompositeDrawerProps {
 export function CompositeDrawer({
   summary,
   audit,
+  byAddress,
   factoryAddress,
   walletAddress,
+  activeWalletAddress,
+  isWatchMode,
+  initialTab = 'recipe',
   onConnectWallet,
   onClose,
   onSelectComposite,
 }: CompositeDrawerProps) {
-  const [tab, setTab] = useState<DrawerTab>('recipe');
+  const [tab, setTab] = useState<DrawerTab>(initialTab);
   const [detail, setDetail] = useState<CompositeDetail | null>(null);
   const [holders, setHolders] = useState<HolderEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -77,6 +86,7 @@ export function CompositeDrawer({
 
   // Exit simulator state
   const [sharesInput, setSharesInput] = useState('1');
+  const [autoFilledBalanceFor, setAutoFilledBalanceFor] = useState<string | null>(null);
   const [slippagePct, setSlippagePct] = useState(1);
   const [skippedIndices, setSkippedIndices] = useState<Set<number>>(() => new Set());
   const [txBusy, setTxBusy] = useState<'harvest' | 'redeem' | null>(null);
@@ -89,8 +99,9 @@ export function CompositeDrawer({
     setTxHash(null);
     setTxError(null);
     setSharesInput('1');
-    setTab('recipe');
-  }, [summary.address]);
+    setAutoFilledBalanceFor(null);
+    setTab(initialTab);
+  }, [summary.address, initialTab]);
 
   // Escape key closes drawer
   useEffect(() => {
@@ -145,10 +156,21 @@ export function CompositeDrawer({
     setChainLoading(true);
     setChainError(null);
 
-    verifyCompositeOnChain(summary.address, parsedSharesWei, walletAddress, factoryAddress)
+    verifyCompositeOnChain(summary.address, parsedSharesWei, activeWalletAddress, factoryAddress)
       .then((res) => {
         if (!active) return;
         setChainState(res);
+        // Auto-fill real balance once per composite+wallet if > 0
+        const key = `${summary.address}:${activeWalletAddress ?? ''}`;
+        if (
+          activeWalletAddress &&
+          res.userBalance !== null &&
+          res.userBalance > 0n &&
+          autoFilledBalanceFor !== key
+        ) {
+          setAutoFilledBalanceFor(key);
+          setSharesInput(formatUnits(res.userBalance, 18));
+        }
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -161,7 +183,17 @@ export function CompositeDrawer({
     return () => {
       active = false;
     };
-  }, [summary.address, parsedSharesWei, walletAddress, factoryAddress]);
+  }, [summary.address, parsedSharesWei, activeWalletAddress, factoryAddress, autoFilledBalanceFor]);
+
+  const decomposition = useMemo(
+    () => decomposeCompositeRecursive(summary, byAddress),
+    [summary, byAddress],
+  );
+
+  const collateral = useMemo(
+    () => assessCollateral(summary, detail),
+    [summary, detail],
+  );
 
   const recipeSorted = useMemo(() => {
     if (!detail?.recipe) return [];
@@ -218,7 +250,7 @@ export function CompositeDrawer({
   }, [recipeSorted, skippedIndices, chainState, parsedSharesWei, slippagePct]);
 
   const recipientAddr: Address =
-    walletAddress ?? '0x000000000000000000000000000000000000dEaD';
+    activeWalletAddress ?? '0x000000000000000000000000000000000000dEaD';
 
   const harvestCalldata = useMemo(
     () => encodeHarvestCalldata(claimMaskBigInt),
@@ -240,7 +272,7 @@ export function CompositeDrawer({
   }, [parsedSharesWei, recipientAddr, skipMaskBigInt, exitBreakdown.minOutArray]);
 
   const castHarvestCmd = `cast send ${summary.address} "harvest(uint256)" ${claimMaskBigInt.toString()} --rpc-url ${ELYSIUM_RPC} --private-key $PK`;
-  const castRedeemCmd = `cast send ${summary.address} "redeem(uint256,address,uint256,uint256[])" ${parsedSharesWei.toString()} ${walletAddress ?? '$YOUR_ADDRESS'} ${skipMaskBigInt.toString()} "[${exitBreakdown.minOutArray.map(String).join(',')}]" --rpc-url ${ELYSIUM_RPC} --private-key $PK`;
+  const castRedeemCmd = `cast send ${summary.address} "redeem(uint256,address,uint256,uint256[])" ${parsedSharesWei.toString()} ${activeWalletAddress ?? '$YOUR_ADDRESS'} ${skipMaskBigInt.toString()} "[${exitBreakdown.minOutArray.map(String).join(',')}]" --rpc-url ${ELYSIUM_RPC} --private-key $PK`;
 
   const toggleSkip = (idx: number) => {
     setSkippedIndices((prev) => {
@@ -447,6 +479,69 @@ export function CompositeDrawer({
                   </span>
                 </div>
                 <CompositionBar legs={recipeSorted} height={8} />
+              </div>
+
+              {/* Recursive Spectrum Look-Through (only for nested composites) */}
+              {decomposition.isNested && (
+                <div className="rounded-xl border border-[var(--gold)]/35 bg-[var(--gold)]/8 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--gold-2)]">
+                      <Layers className="h-3.5 w-3.5" />
+                      Nested Basket · Expanded across {decomposition.maxDepth} layers ({decomposition.leaves.length} leaf tokens)
+                    </span>
+                    {decomposition.overlaps.length > 0 && (
+                      <span className="font-mono-tab text-[10px] text-[var(--gold)]">
+                        {decomposition.overlaps.length} overlap{decomposition.overlaps.length > 1 ? 's' : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono-tab text-[10px]">
+                    {decomposition.leaves.map((leaf) => (
+                      <span
+                        key={leaf.address}
+                        title={leaf.sources.map((s) => `${s.symbol}: ${(s.contributionBps / 100).toFixed(1)}%`).join(' + ')}
+                        className={`rounded border px-2 py-0.5 ${
+                          leaf.sources.length >= 2
+                            ? 'border-[var(--gold)]/45 bg-[var(--bg)] text-[var(--gold-2)]'
+                            : 'border-[var(--line-2)] bg-[var(--bg)]/80 text-[var(--silver)]'
+                        }`}
+                      >
+                        {leaf.symbol} {(leaf.weightBps / 100).toFixed(1)}%
+                        {leaf.sources.length >= 2 ? ` (×${leaf.sources.length})` : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Compact Lending Collateral Summary */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-1)] px-4 py-3 text-xs">
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
+                    Lending Collateral Assessment
+                  </p>
+                  <p className="mt-0.5 text-[var(--fg-2)]">
+                    Oracle{' '}
+                    <span className={collateral.oraclePass ? 'font-mono-tab text-[var(--good)]' : 'font-mono-tab text-[var(--bad)]'}>
+                      {collateral.oraclePass ? 'PASS' : 'REJECT'}
+                    </span>
+                    {collateral.weakestLeg && (
+                      <span className="text-[var(--fg-3)]">
+                        {' '}· Weakest: {collateral.weakestLeg.symbol}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 font-mono-tab">
+                  <div className="text-right">
+                    <p className="text-[10px] text-[var(--fg-3)]">Max LTV</p>
+                    <p className="text-[var(--gold-2)]">{collateral.maxLtvPct}%</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-[var(--fg-3)]">Haircut</p>
+                    <p className="text-[var(--silver)]">{collateral.haircutPct}%</p>
+                  </div>
+                </div>
               </div>
 
               {/* Recipe table */}
@@ -747,8 +842,8 @@ export function CompositeDrawer({
                     <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--fg-2)]">
                       <span>Shares to redeem</span>
                       <span className="font-mono-tab text-[var(--fg-3)]">
-                        {walletAddress
-                          ? `Bal: ${userBalanceNum.toFixed(4)}`
+                        {activeWalletAddress
+                          ? `${isWatchMode ? 'Watching' : 'Bal'}: ${userBalanceNum.toFixed(4)}`
                           : 'Simulation mode'}
                       </span>
                     </div>
@@ -758,7 +853,7 @@ export function CompositeDrawer({
                       onChange={(e) => setSharesInput(e.target.value)}
                       className="w-full rounded-lg border border-[var(--line-2)] bg-[var(--bg)] px-3 py-2 font-mono-tab text-xs text-[var(--fg)] focus:border-[var(--silver)]/50 focus:outline-none"
                     />
-                    {walletAddress && userBalanceWei > 0n && (
+                    {activeWalletAddress && userBalanceWei > 0n && (
                       <div className="mt-1.5 flex gap-1.5">
                         {[25, 50, 100].map((pct) => (
                           <button

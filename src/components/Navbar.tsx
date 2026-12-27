@@ -1,54 +1,53 @@
-import { RefreshCw, Wallet } from 'lucide-react';
+import { Eye, RefreshCw, Wallet } from 'lucide-react';
 import { shortAddress } from '../lib/format';
-import type { Address } from '../lib/types';
-
-export type DeskSection = 'arb' | 'audit' | 'activity';
+import type { Address, DeskTab } from '../lib/types';
 
 interface NavbarProps {
-  activeSection: DeskSection;
-  onNavigate: (section: DeskSection) => void;
+  activeTab: DeskTab;
+  onSelectTab: (tab: DeskTab) => void;
+  onGoHome: () => void;
   blockNumber: number | null;
-  lastUpdatedAt: number | null;
   refreshing: boolean;
   onRefresh: () => void;
-  walletAddress: Address | null;
-  walletChainId: number | null;
-  walletBusy: boolean;
-  onConnectWallet: () => void;
-  onSwitchChain: () => void;
+  connectedAddress: Address | null;
+  connectedChainId: number | null;
+  watchedAddress: Address | null;
+  onOpenWalletModal: () => void;
 }
 
-const NAV_ITEMS: Array<{ id: DeskSection; label: string }> = [
-  { id: 'arb', label: 'Arb Desk' },
+const NAV_ITEMS: Array<{ id: DeskTab; label: string }> = [
+  { id: 'arb', label: 'Arb & Drift' },
+  { id: 'portfolio', label: 'Portfolio X-Ray' },
   { id: 'audit', label: 'Safety Audit' },
-  { id: 'activity', label: 'Activity' },
+  { id: 'lab', label: 'Basket Lab' },
 ];
 
 export function Navbar({
-  activeSection,
-  onNavigate,
+  activeTab,
+  onSelectTab,
+  onGoHome,
   blockNumber,
   refreshing,
   onRefresh,
-  walletAddress,
-  walletChainId,
-  walletBusy,
-  onConnectWallet,
-  onSwitchChain,
+  connectedAddress,
+  connectedChainId,
+  watchedAddress,
+  onOpenWalletModal,
 }: NavbarProps) {
-  const wrongChain = walletAddress !== null && walletChainId !== null && walletChainId !== 99901;
+  const wrongChain =
+    connectedAddress !== null && connectedChainId !== null && connectedChainId !== 99901;
+  const activeDisplayAddress = connectedAddress ?? watchedAddress;
+  const isWatchingOnly = !connectedAddress && watchedAddress !== null;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/82 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/84 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-6">
-          <a
-            href="#arb"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('arb');
-            }}
-            className="flex items-center gap-2.5 text-[var(--fg)] transition hover:opacity-90"
+          <button
+            type="button"
+            onClick={onGoHome}
+            title="Back to Prism landing page"
+            className="flex cursor-pointer items-center gap-2.5 text-[var(--fg)] transition hover:opacity-90"
           >
             <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <path
@@ -62,20 +61,20 @@ export function Navbar({
             </svg>
             <div className="flex items-baseline gap-2">
               <span className="font-display text-xl font-medium tracking-tight">prism</span>
-              <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)] sm:inline">
+              <span className="hidden text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)] xl:inline">
                 for montra composites
               </span>
             </div>
-          </a>
+          </button>
 
           <nav className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-1)] p-1 md:flex">
             {NAV_ITEMS.map((item) => {
-              const active = activeSection === item.id;
+              const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onNavigate(item.id)}
+                  onClick={() => onSelectTab(item.id)}
                   className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-medium transition ${
                     active
                       ? 'bg-[var(--bg-3)] text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
@@ -110,48 +109,56 @@ export function Navbar({
             <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
           </button>
 
-          {wrongChain ? (
-            <button
-              type="button"
-              onClick={onSwitchChain}
-              className="cursor-pointer rounded-full border border-[var(--warn)]/40 bg-[var(--warn)]/12 px-3 py-1.5 text-xs font-medium text-[var(--warn)] transition hover:bg-[var(--warn)]/20"
-            >
-              Switch to Elysium
-            </button>
-          ) : walletAddress ? (
-            <button
-              type="button"
-              onClick={onConnectWallet}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-3 py-1.5 font-mono-tab text-xs text-[var(--fg)] transition hover:border-[var(--silver)]/40"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" />
-              {shortAddress(walletAddress)}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onConnectWallet}
-              disabled={walletBusy}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105 disabled:opacity-60"
-              style={{ background: 'var(--metal)' }}
-            >
-              <Wallet className="h-3.5 w-3.5" />
-              <span>{walletBusy ? 'Connecting…' : 'Connect'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onOpenWalletModal}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+              wrongChain
+                ? 'border border-[var(--warn)]/45 bg-[var(--warn)]/15 text-[var(--warn)]'
+                : isWatchingOnly
+                  ? 'border border-[var(--gold)]/45 bg-[var(--gold)]/12 font-mono-tab text-[var(--gold-2)] hover:bg-[var(--gold)]/20'
+                  : connectedAddress
+                    ? 'border border-[var(--line-2)] bg-[var(--bg-2)] font-mono-tab text-[var(--fg)] hover:border-[var(--silver)]/40'
+                    : 'text-[#0a0a0a] hover:brightness-105'
+            }`}
+            style={
+              !activeDisplayAddress && !wrongChain
+                ? { background: 'var(--metal)' }
+                : undefined
+            }
+          >
+            {wrongChain ? (
+              <span>Switch Elysium</span>
+            ) : isWatchingOnly ? (
+              <>
+                <Eye className="h-3.5 w-3.5" />
+                <span>{shortAddress(watchedAddress)}</span>
+              </>
+            ) : connectedAddress ? (
+              <>
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" />
+                <span>{shortAddress(connectedAddress)}</span>
+              </>
+            ) : (
+              <>
+                <Wallet className="h-3.5 w-3.5" />
+                <span>Watch / Wallet</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Mobile section strip */}
-      <div className="flex items-center gap-1 border-t border-[var(--line)] px-4 py-2 md:hidden">
+      {/* Mobile tab strip */}
+      <div className="flex items-center gap-1 overflow-x-auto border-t border-[var(--line)] px-3 py-2 md:hidden">
         {NAV_ITEMS.map((item) => {
-          const active = activeSection === item.id;
+          const active = activeTab === item.id;
           return (
             <button
               key={item.id}
               type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`flex-1 cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
+              onClick={() => onSelectTab(item.id)}
+              className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition ${
                 active
                   ? 'bg-[var(--bg-3)] text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
                   : 'text-[var(--fg-2)]'
