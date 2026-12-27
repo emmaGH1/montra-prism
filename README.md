@@ -3,54 +3,44 @@
 **Live App:** [emmagh1.github.io/montra-prism](https://emmagh1.github.io/montra-prism/)  
 **Built for:** [Montra Holidays · Composites Competition](https://composites.montramarkets.xyz/competition) (Elysium chain `99901`)
 
-Prism is a zero-backend companion desk for **Montra Composites** — fixed-recipe, immutable ERC-20 baskets minted and redeemed in kind on Elysium. It combines a live secondary-vs-primary arbitrage simulator, a full-ecosystem safety auditor across all deployed composites, and a trustless on-chain `harvest()` and `skipMask` emergency exit console backed directly by Elysium RPC via `viem`.
+Prism is a zero-backend companion desk built natively for **Montra Composites** — immutable, ownerless ERC-20 fixed-recipe baskets minted and redeemed in kind on Elysium. No wallet extension is required to explore: every view supports live read-only **Watch-Any-Wallet Mode** backed by real Elysium mainnet addresses and direct RPC verification via `viem`.
 
 ---
 
-## Why Prism Exists
+## What Makes Prism Different
 
-Montra's official Composites explorer makes it easy to browse and create baskets, but arbitrageurs, power users, and safety-minded holders run into four sharp edges:
+Generic ecosystem token screeners treat baskets as flat tickers with manual calculators. Prism understands Montra's exact composite mechanics on chain:
 
-1. **Spread vs. real fee hurdle:** Seeing `+62 bps` on a pool does not tell you whether `Mint → Sell` actually clears both the secondary Uniswap v4 pool fee, each underlying leg's swap route fee, and pool depth impact at your trade size.
-2. **Hidden ecosystem risks:** Anyone can deploy a composite and name it anything. Without auditing the underlying flags, it is easy to miss **permanently stranded rewards** (omitted `claimMask` bits), **in-kind-only baskets**, **shared/look-alike names**, **decoy empty/high-fee pools**, or **thin liquidity**.
-3. **Passive weight drift & unclaimed yield:** Recipes fix token *amounts*, not percentages. Prism compares each leg's current weight and per-share balance against birth so you can spot passive drift and accrued Montra launch-token rewards.
-4. **Site-independent exitability:** Redeeming a composite never pauses. Prism computes `previewRedeem()` live from chain, lets you simulate skipping any frozen ERC-20 with `skipMask`, and generates executable wallet transactions plus copyable calldata and `cast send` commands.
+1. **Real fee-hurdle arbitrage:** Compares Uniswap v4 pool prices against basket NAV and HyperCore reference prices while accounting for pool fees, weight-averaged underlying leg swap routes (correctly interpreting Uniswap v4's `0x800000` / `8388608` dynamic-fee sentinel), and depth-anchored price impact.
+2. **Recursive composite-of-composites look-through:** Unpacks multi-layer nested baskets (`DWSR7`, `AQFR`, `DWSR4–6`, `TUCK`, `TESTx3`) and whole wallet portfolios into one unified leaf-token spectrum, surfacing hidden overlap (e.g., `EQSPCX` held via both `ELON` and `COMPUTE`).
+3. **Ecosystem-wide safety auditing & pre-flight checks:** Flags permanently stranded rewards (omitted `claimMask` bits), decoy empty/high-fee pools, shared/look-alike names, in-kind-only recipes, and thin liquidity — AND lets builders pre-flight new baskets with an automatic `claimMask` guard before deploying.
+4. **Site-independent exitability & DeFi lending readiness:** Evaluates baskets as lending collateral per Montra's `/docs/lending` spec, calls `previewRedeem()` live on chain, lets holders simulate skipping frozen ERC-20s via `skipMask`, and generates executable wallet transactions plus copyable calldata and Foundry `cast send` commands.
 
 ---
 
-## Features
+## Workspaces (Hash-Routed — Zero 404s)
 
-- **Executable Arbitrage & Drift Desk**
-  - Tracks live **Secondary Pool Price**, **On-Chain Basket NAV**, and **HyperCore Reference Price** across deep pooled baskets (`depthHype ≥ 1 HYPE`), with a toggle to inspect all thin pools.
-  - Interactive HYPE trade-size slider, quick presets, and **Optimal Size** solver.
-  - Itemized P&L ledger accounting for gross spread, main pool fee, weight-averaged underlying leg route fees (correctly recognizing Uniswap v4's `0x800000` / `8388608` dynamic-fee sentinel on Montra launch pools), and depth-anchored price impact.
-- **Interactive Historical Drift Chart**
-  - Pulls `/series` for `24h`, `7d`, and `30d` windows with a crisp zero-dependency SVG chart.
-  - Toggle between **NAV vs. Pool (HYPE)**, **Spread (bps)**, and **USD Value**, with pointer crosshair inspection and clean breaks where secondary pool data began.
-- **Ecosystem Safety Auditor (All Deployed Composites)**
-  - Search by symbol, name, contract address, or **underlying leg symbol** (e.g., search `wNVDAx` or `MONTRA` to find every basket holding it).
-  - Filter chips with live counts: *Montra Verified*, *Deep Pools*, *Rewards Inside*, *Stranded Rewards*, *In-Kind Only*, and *Name Flagged*.
-  - Deterministic health grades (`A` / `B` / `C` / `Caution`) and sortable columns (TVL, absolute spread, holders, 24h change, risk count).
-- **Live Primary & Pool Activity Tape**
-  - Streams recent `pool_buy`, `pool_sell`, `mint`, `redeem`, `zap_in`, `zap_out`, and `harvest` events with direct Elysium Explorer transaction links.
-- **On-Chain X-Ray & Unstoppable Exit Drawer**
-  - Independently verifies `factory.isComposite(addr)`, `totalSupply()`, `claimMask()`, and `previewRedeem(shares)` directly against `https://rpc.montramarkets.xyz`.
-  - **Recipe & Pools:** Current vs. birth weight drift, accrued per-share balances, multi-hop zap routes, stranded-leg alerts, and all Uniswap v4 pools (flagging decoy/empty/high-fee pools).
-  - **Permissionless `harvest()` & `skipMask` Exit Console:** Toggle any leg off to simulate a frozen asset, watch `skipMask`, `minOut[]`, recovered USD, and forfeited USD recalculate live, send transactions via an injected EIP-1193 wallet on Elysium, or copy raw calldata / Foundry `cast send` commands.
-  - **Holders & Nesting:** Largest holder concentration and parent composites (`usedIn`) holding the selected basket.
+| Route | Workspace | What It Does |
+| :--- | :--- | :--- |
+| `#/` | **Editorial Landing Page** | Interactive optical prism diagram refracting real live leaf rays, 4-basket mainnet diagnostic switcher (`DWSR7`, `ELON`, `HYPRATOP`, `BEDROCK`), and 1-click entry into the desk or demo wallet. |
+| `#/desk/arb` | **Arb & Drift Desk** | Pooled composite selector (deep ≥1 HYPE or all 30 pooled), trade-size slider, Optimal Size solver, itemized P&L ledger, **Live Spread Alerts** watchbar (`localStorage`), and 24h/7d/30d SVG `NAV vs Pool` / `Spread (bps)` charts. |
+| `#/desk/portfolio` | **Portfolio Look-Through X-Ray** | Paste any `0x` Elysium address or switch between **4 verified mainnet presets** (Nested `DWSR7` Vault, Montra Treasury, Top House Holder, `SACK` Rewards Maker). Flattens all held composites into a unified leaf-token spectrum with 1-click **Simulate Exit →** into the drawer pre-filled with real on-chain share balances. |
+| `#/desk/audit` | **Safety Auditor & Tape** | Search all listed composites by symbol, address, or underlying leg (`wNVDAx`, `MONTRA`, etc.). Filter chips: *Montra Verified*, *Nested*, *Deep Pools*, *Rewards Inside*, *Stranded Rewards*, *In-Kind Only*, *Name Flagged*. Health grades (`A`/`B`/`C`/`Caution`) + live primary/pool event tape. |
+| `#/desk/lab` | **Basket Lab & Collateral Valuer** | **Recipe Studio:** Design baskets from `/api/composites/assets` + house composites, catch missing reward dependencies (`RewardNotHeld`) with 1-click fix buttons, auto-sort ascending addresses, compute exact `claimMask` & `MIN_UNITS`, and export `CompositeFactory.create()` calldata / `cast send`. **Collateral Valuer:** All-or-nothing oracle check, weakest-link LTV haircut, borrow capacity, and in-kind liquidation exit breakdown. |
+
+Clicking any composite anywhere opens the **On-Chain X-Ray Drawer** verifying `factory.isComposite()`, `totalSupply()`, `claimMask()`, and `previewRedeem()` directly against `https://rpc.montramarkets.xyz`, with recursive leaf expansion for nested baskets, decoy pool flags, holders & parent `usedIn` links, permissionless `harvest()`, and an interactive `skipMask` emergency `redeem()` console.
 
 ---
 
 ## Live Ecosystem Snapshot (Dec 27, 2026)
 
-Data queried directly from Montra's public API and verified against `CompositeFactory.count()` on Elysium mainnet:
-
 | Metric | Live Value |
 | :--- | :--- |
-| Deployed composites (`CompositeFactory.count()`) | `60` (`59` priced, `~$35.9K` held, `63` holders) |
-| Pooled composites | `30` (`4` deep pools ≥ 1 HYPE: `BEDROCK`, `ELON`, `MEGACAP`, `COMPUTE`) |
-| Composites collecting rewards (`rewardsInside`) | `19` |
-| Composites with permanently stranded rewards | `6` (e.g., `HYPRATOP` stranded 10 reward-bearing legs) |
+| Deployed composites (`CompositeFactory.count()`) | `60` (`59` listed/priced, `~$35.9K` held, `63` holders) |
+| Pooled composites | `30` (`4` deep ≥ 1 HYPE: `BEDROCK`, `ELON`, `MEGACAP`, `COMPUTE`) |
+| Nested (composite-of-composites) | `8` (`DWSR7`, `AQFR`, `DWSR4–6`, `TUCK`, `TESTx3 × 2`) |
+| Collecting rewards (`rewardsInside`) | `19` |
+| Permanently stranded rewards | `6` (e.g., `HYPRATOP` stranded 10 reward-bearing legs) |
 | In-kind only (not zappable from HYPE) | `10` |
 | Shared or look-alike names flagged | `12` |
 
@@ -58,18 +48,18 @@ Data queried directly from Montra's public API and verified against `CompositeFa
 
 ## Architecture
 
-Zero backend, zero API keys, statically deployed via GitHub Pages. Both Montra's public API and Elysium RPC serve browser-friendly CORS headers (`Access-Control-Allow-Origin: *`).
+Zero backend, zero API keys, statically deployed via GitHub Pages.
 
 ```mermaid
 flowchart LR
-    U["Browser (Prism UI)<br/>React 19 + TypeScript + viem"]
-    API["Montra Public API<br/>api.montramarkets.xyz<br/>(display, series, routes, flags)"]
+    U["Browser (Prism v2 UI)<br/>React 19 + TypeScript + viem"]
+    API["Montra Public API<br/>api.montramarkets.xyz<br/>(composites, assets, wallets, series)"]
     RPC["Elysium Mainnet RPC (99901)<br/>rpc.montramarkets.xyz<br/>(authoritative on-chain reads)"]
-    W["Injected EIP-1193 Wallet<br/>(harvest & skipMask redeem)"]
+    W["Watch Mode (Read-Only)<br/>or EIP-1193 Wallet (Sign)"]
 
-    U -- "GET /api/composites/*" --> API
+    U -- "GET /api/composites/* & /api/wallets/*" --> API
     U -- "Registry.get / isComposite<br/>previewRedeem / claimMask" --> RPC
-    U -- "Signed txs on chain 99901" --> W
+    U -- "Calldata / cast send / live txs" --> W
     W --> RPC
 ```
 
@@ -77,18 +67,17 @@ flowchart LR
 
 | Contract | Address | Role |
 | :--- | :--- | :--- |
-| **Registry** | [`0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7`](https://elysium.kinetiq.xyz/address/0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7) | Resolves `compositeFactory` (`bytes32` padded string) |
-| **CompositeFactory** | [`0x8263E6DA770ee872c48A57E934Fc633f519205ab`](https://elysium.kinetiq.xyz/address/0x8263E6DA770ee872c48A57E934Fc633f519205ab) | `count()`, `isComposite()`, `implementation()` |
+| **Registry** | [`0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7`](https://elysium.kinetiq.xyz/address/0xF1E2FA75422F889e565F3142bdbf60B28dce2aa7) | Resolves `compositeFactory` via `stringToHex("compositeFactory", { size: 32 })` |
+| **CompositeFactory** | [`0x8263E6DA770ee872c48A57E934Fc633f519205ab`](https://elysium.kinetiq.xyz/address/0x8263E6DA770ee872c48A57E934Fc633f519205ab) | `count()`, `isComposite()`, `implementation()`, `create()` |
 | **CompositeZapV3** | [`0x8D92c4691A737840C7555Fc00FbbB84df5190490`](https://elysium.kinetiq.xyz/address/0x8D92c4691A737840C7555Fc00FbbB84df5190490) | Single-tx HYPE ↔ basket zap router |
 | **Uniswap v4 PoolManager** | [`0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1`](https://elysium.kinetiq.xyz/address/0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1) | Secondary composite & leg liquidity pools |
 | **WHYPE** | [`0xbA876237B0F021A6c6D852d6c26E107997cC5E81`](https://elysium.kinetiq.xyz/address/0xbA876237B0F021A6c6D852d6c26E107997cC5E81) | Wrapped native HYPE |
 
 ### Trust & Safety Model
 
-- **Display vs. proof:** Following Montra's integration guidelines, the public JSON API is used strictly for discovery, historical charts, and display metadata. Factory membership (`isComposite`), `totalSupply`, `claimMask`, and `previewRedeem` are verified directly against Elysium RPC via `viem`.
-- **No custody, no approvals needed to exit:** `redeem()` burns `msg.sender`'s own shares and sends underlying tokens directly to the recipient. `harvest()` is permissionless and accrues rewards to all shareholders equally.
-- **Registry key resolution:** Prism resolves `compositeFactory` via `Registry.get(stringToHex("compositeFactory", { size: 32 }))` with a fallback check for hashed keys and the pinned factory address.
-- **Arbitrage estimates:** Dynamic launch-hook pools (`fee === 8388608` / `0x800000`) are explicitly labeled and modeled as an estimated `~1.00%` fee hurdle rather than divided by `1e6`. Gas is excluded from displayed P&L.
+- **Display vs. proof:** The public JSON API is used for discovery, charts, asset catalogs, and wallet indexing. Factory membership (`isComposite`), `totalSupply`, `claimMask`, `balanceOf`, and `previewRedeem` are verified directly against Elysium RPC via `viem`.
+- **No custody, walletless exploration:** Watch Mode never requests keys or permissions. Signing (`harvest()`, `redeem()`, `create()`) runs strictly client-side via an injected EIP-1193 wallet when present, with copyable calldata and Foundry `cast send` alternatives always available.
+- **Dynamic fee handling:** Montra launch-hook pools use Uniswap v4's `0x800000` (`8388608`) dynamic fee flag; Prism detects it and models an explicitly labeled `~1.00%` estimate rather than dividing by `1e6`.
 
 ---
 
@@ -101,7 +90,7 @@ npm install
 npm run dev
 ```
 
-Build for production:
+Verify & build:
 
 ```bash
 npm run typecheck
@@ -117,21 +106,25 @@ npm run preview
 src/
 ├── components/
 │   ├── ActivityTape.tsx      # Live primary & secondary event stream
-│   ├── ArbDesk.tsx           # Pool selector & executable arbitrage calculator
-│   ├── CompositeDrawer.tsx   # On-chain X-Ray, harvest(), and skipMask exit console
+│   ├── ArbDesk.tsx           # Pool selector, executable arb calculator & spread alerts
+│   ├── BasketLab.tsx         # Recipe pre-flight studio (claimMask guard) & Collateral Valuer
+│   ├── CompositeDrawer.tsx   # On-chain X-Ray, nested look-through, harvest() & skipMask exit
 │   ├── DriftChart.tsx        # Zero-dependency SVG NAV-vs-Pool & spread chart
-│   ├── HeroStats.tsx         # Headline KPIs & live RPC factory verification
+│   ├── HeroStats.tsx         # Desk KPIs & live RPC factory verification
 │   ├── Icons.tsx             # Verified badge, sparkline, grade/flag pills, composition bar
-│   ├── Navbar.tsx            # Sticky header, live block badge, refresh & wallet connect
-│   └── SafetyAuditTable.tsx  # Searchable, filterable, sortable directory of all composites
+│   ├── LandingPage.tsx       # Editorial landing page with interactive optical prism & switcher
+│   ├── Navbar.tsx            # Hash-routed desk tabs, live block badge & Watch / Wallet trigger
+│   ├── PortfolioXRay.tsx     # Walletless recursive portfolio look-through X-Ray
+│   ├── SafetyAuditTable.tsx  # Searchable, filterable (incl. Nested) composite auditor
+│   └── WalletModal.tsx       # Watch-Any-Wallet presets + EIP-1193 browser wallet connect
 ├── lib/
-│   ├── analytics.ts          # Arb P&L simulator & deterministic safety audit rules
-│   ├── api.ts                # Typed Montra public API client with TTL cache & pagination
-│   ├── elysium.ts            # Chain 99901 config, viem RPC reads, calldata & EIP-1193 wallet helpers
-│   ├── format.ts             # Safe BigInt/wei, USD, HYPE, bps, address, and fee formatters
-│   └── types.ts              # Strict TypeScript interfaces for API & on-chain state
-├── App.tsx                   # App shell, background refresh, wallet & drawer orchestration
-├── index.css                 # Montra-inspired obsidian/silver editorial design tokens
+│   ├── analytics.ts          # Arb math, safety audit, recursive decomposition & collateral valuer
+│   ├── api.ts                # Typed Montra API client (composites, assets, wallets, series)
+│   ├── elysium.ts            # Chain 99901, viem RPC reads, calldata encoders & watch presets
+│   ├── format.ts             # Safe BigInt/wei, USD, HYPE, bps, address & fee formatters
+│   └── types.ts              # Strict TypeScript interfaces for API, analytics & routing
+├── App.tsx                   # Hash router, polling, watch/wallet & drawer orchestration
+├── index.css                 # Montra-inspired obsidian/silver design tokens & beam animation
 └── main.tsx
 ```
 
