@@ -61,8 +61,8 @@ export function CommandPalette({
       {
         id: 'qa-tour',
         group: 'Quick Actions',
-        label: 'Start 60s Judge Demo Tour',
-        subtitle: '5-step live walkthrough across real Elysium baskets',
+        label: 'Start Guided Walkthrough',
+        subtitle: '5-step interactive tour across live Elysium baskets',
         icon: Play,
         onSelect: onStartTour,
       },

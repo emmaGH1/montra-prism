@@ -122,10 +122,10 @@ export function SafetyAuditTable({ composites, audits, onOpenXRay }: SafetyAudit
     <section id="audit" className="scroll-mt-24 pb-12">
       <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            02 · Ecosystem Safety Auditor
+          <p className="font-mono-tab text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
+            Intelligence · Ecosystem Screen
           </p>
-          <h2 className="font-display mt-1 text-2xl tracking-tight text-[var(--fg)] sm:text-3xl">
+          <h2 className="font-display mt-1 text-3xl tracking-tight text-[var(--fg)]">
             All {composites.length} composites, audited.
           </h2>
         </div>

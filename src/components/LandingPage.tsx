@@ -179,10 +179,12 @@ export function LandingPage({
     [composites],
   );
 
-  const heroRays = useMemo(
-    () => (heroComposite ? decomposeCompositeRecursive(heroComposite, byAddress).leaves.slice(0, 5) : []),
-    [heroComposite, byAddress],
-  );
+  const heroInfo = useMemo(() => {
+    if (!heroComposite) return { rays: [], totalLeaves: 0 };
+    const leaves = decomposeCompositeRecursive(heroComposite, byAddress).leaves;
+    return { rays: leaves.slice(0, 5), totalLeaves: leaves.length };
+  }, [heroComposite, byAddress]);
+  const heroRays = heroInfo.rays;
 
   const demoWallet = WATCH_PRESETS[0].address;
   const scrollTo = (id: string) => {
@@ -254,9 +256,10 @@ export function LandingPage({
               </h1>
 
               <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-[var(--fg-2)] sm:text-base">
-                Institutional-grade arbitrage math, recursive basket look-through, safety auditing,
-                and trustless <code className="font-mono-tab text-[13px] text-[var(--silver)]">skipMask</code>{' '}
-                exits for Montra Composites. Explore live mainnet data with no wallet required.
+                A Montra Composite is one token holding a fixed basket of other tokens on Elysium.
+                Prism opens every basket up — verify whether pool trades beat minting after fees,
+                unpack nested baskets into true leaf exposure, audit contract risks, and exit
+                directly from chain.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -275,7 +278,7 @@ export function LandingPage({
                   className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-5 py-2.5 text-sm font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/18"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>Start 60s Judge Tour</span>
+                  <span>Guided Walkthrough</span>
                 </button>
               </div>
 
@@ -289,12 +292,12 @@ export function LandingPage({
                   Try live demo wallet (DWSR7)
                 </button>
                 <a
-                  href="https://composites.montramarkets.xyz/competition"
+                  href="https://composites.montramarkets.xyz"
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 transition hover:text-[var(--silver)]"
                 >
-                  Montra Competition <ArrowUpRight className="h-3 w-3" />
+                  Montra Composites <ArrowUpRight className="h-3 w-3" />
                 </a>
               </div>
             </div>
@@ -308,7 +311,10 @@ export function LandingPage({
                 <div className="mb-3 flex items-center justify-between font-mono-tab text-[10px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
                   <span>Live refraction</span>
                   <span className="text-[var(--gold-2)]">
-                    {heroComposite?.symbol ?? 'DWSR7'} → {heroRays.length || 5} leaf tokens
+                    {heroComposite?.symbol ?? 'DWSR7'} →{' '}
+                    {heroInfo.totalLeaves > 5
+                      ? `TOP 5 OF ${heroInfo.totalLeaves} LEAVES`
+                      : `${heroInfo.totalLeaves || 5} LEAF TOKENS`}
                   </span>
                 </div>
 
@@ -750,9 +756,9 @@ export function LandingPage({
             style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
           >
             <div>
-              <h3 className="font-display text-3xl text-[var(--fg)]">Take the 60-second walkthrough.</h3>
+              <h3 className="font-display text-3xl text-[var(--fg)]">See it work on live data.</h3>
               <p className="mt-1.5 text-sm text-[var(--fg-2)]">
-                Auto-loads live Dowser, ELON, HYPRATOP, BEDROCK, and Basket Lab data with zero setup.
+                Step through real Dowser, ELON, HYPRATOP, BEDROCK, and Basket Lab data with no wallet required.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -763,7 +769,7 @@ export function LandingPage({
                 style={{ background: 'var(--metal)' }}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>Start Judge Tour</span>
+                <span>Guided Walkthrough</span>
               </button>
               <button
                 type="button"

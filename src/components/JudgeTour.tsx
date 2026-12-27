@@ -5,43 +5,49 @@ export interface TourStep {
   kicker: string;
   title: string;
   body: string;
+  tryIt: string;
 }
 
 export const JUDGE_TOUR_STEPS: TourStep[] = [
   {
     id: 1,
-    kicker: 'Nested Spectrum Look-Through',
+    kicker: 'Nested Look-Through',
     title: 'Dowser’s live DWSR7 vault, flattened',
-    body: 'Prism auto-loaded 0xd0a2…da90 in Watch Mode (no wallet needed) and recursively unpacked 2 layers of baskets into leaf tokens and hidden overlaps like EQSPCX & wNVDAx.',
+    body: 'DWSR7 is a basket holding four other baskets (BEDROCK, MEGACAP, COMPUTE, ELON) plus WHYPE. Prism unpacks both layers into true leaf exposure and flags exact overlaps like EQSPCX & wNVDAx.',
+    tryIt: 'Switch to Montra Treasury above to compare a 4-basket portfolio.',
   },
   {
     id: 2,
-    kicker: 'Executable Arbitrage',
-    title: 'Pool spread vs. real fee hurdle on ELON',
-    body: 'Drag the trade-size slider or click Optimal. Prism deducts the 0.30% pool fee, leg swap routes (handling the 0x800000 dynamic-fee flag), and real depth-based impact.',
+    kicker: 'Pool vs. Mint Arbitrage',
+    title: 'Does ELON’s spread clear real costs?',
+    body: 'Instead of showing a raw headline spread, Prism deducts the 0.30% pool fee, underlying leg swap fees (handling 0x800000 dynamic pools), and exact 5% depthHype execution impact.',
+    tryIt: 'Drag the HYPE trade slider or click Optimal to watch Net Est. P&L update.',
   },
   {
     id: 3,
-    kicker: 'Ecosystem Safety Auditor',
-    title: '10 permanently stranded rewards on HYPRATOP',
-    body: 'Look inside the X-Ray Drawer: claimMask is 0, so rewards on all 10 launch tokens are lost forever. On BEDROCK, Prism also exposes 2 empty 5% & 89% fee decoy pools.',
+    kicker: 'Contract Risk Audit',
+    title: '10 stranded reward legs on HYPRATOP',
+    body: 'Composite recipes are immutable. Because HYPRATOP deployed with claimMask = 0, holder rewards across all 10 launch tokens are permanently unclaimable.',
+    tryIt: 'Press ⌘K to search any token (like wNVDAx) or open BEDROCK to inspect decoy pools.',
   },
   {
     id: 4,
-    kicker: 'Unstoppable In-Kind Exit',
-    title: 'Simulate skipMask with a real RPC balance',
-    body: 'Auto-filled with the Top House Holder’s live ~67 BEDROCK from Elysium RPC. Uncheck any leg to simulate a frozen token and watch skipMask, recovered USD & cast send update.',
+    kicker: 'Direct On-Chain Exit',
+    title: 'Unstoppable skipMask exit on BEDROCK',
+    body: 'Loaded the Top House Holder’s real ~67 BEDROCK balance directly from Elysium RPC via previewRedeem(). Redeeming never pauses, even if an underlying token freezes.',
+    tryIt: 'Uncheck WHYPE in the drawer to watch skipMask, recovered USD & cast send recalculate.',
   },
   {
     id: 5,
-    kicker: 'Pre-Flight claimMask Guard & Lending',
-    title: 'Prevent stranded rewards before deploy',
-    body: 'Basket Lab checks reward-token dependencies, auto-computes claimMask, catches MIN_UNITS floors (like 8-decimal UBTC), and offers an all-or-nothing Collateral Valuer.',
+    kicker: 'Pre-Flight Lab & Lending',
+    title: 'Catch deployment bugs before signing',
+    body: 'Basket Lab detects missing reward tokens (RewardNotHeld), 8-decimal MIN_UNITS floors (like UBTC), and auto-computes claimMask — alongside an all-or-nothing Collateral Valuer.',
+    tryIt: 'Click "Test claimMask Guard" or switch to the Collateral Valuer tab.',
   },
 ];
 
 interface JudgeTourProps {
-  stepIndex: number; // 0-based
+  stepIndex: number;
   onStepChange: (nextIndex: number) => void;
   onClose: () => void;
 }
@@ -54,13 +60,13 @@ export function JudgeTour({ stepIndex, onStepChange, onClose }: JudgeTourProps) 
   return (
     <div
       role="dialog"
-      aria-label="Prism 60-second judge demo tour"
+      aria-label="Prism interactive walkthrough"
       className="fixed bottom-4 left-4 z-[60] w-[calc(100vw-2rem)] max-w-md rounded-2xl border border-[var(--gold)]/45 bg-[#0c0c0c]/95 p-4 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-md sm:bottom-6 sm:left-6"
     >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-mono-tab text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--gold-2)]">
-            Judge Tour · {step.id}/{JUDGE_TOUR_STEPS.length} · {step.kicker}
+            Walkthrough · {step.id}/{JUDGE_TOUR_STEPS.length} · {step.kicker}
           </p>
           <h3 className="mt-1 font-display text-lg leading-snug text-[var(--fg)]">
             {step.title}
@@ -69,7 +75,7 @@ export function JudgeTour({ stepIndex, onStepChange, onClose }: JudgeTourProps) 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close judge tour"
+          aria-label="Close walkthrough"
           className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line-2)] text-[var(--fg-3)] hover:text-[var(--fg)]"
         >
           <X className="h-3.5 w-3.5" />
@@ -77,9 +83,11 @@ export function JudgeTour({ stepIndex, onStepChange, onClose }: JudgeTourProps) 
       </div>
 
       <p className="mt-2 text-xs leading-relaxed text-[var(--fg-2)]">{step.body}</p>
+      <p className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--bg)]/80 px-2.5 py-1.5 text-[11px] text-[var(--silver)]">
+        <span className="font-medium text-[var(--gold-2)]">Try it:</span> {step.tryIt}
+      </p>
 
-      {/* Progress dots & navigation */}
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-3.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           {JUDGE_TOUR_STEPS.map((s, idx) => (
             <button
@@ -117,7 +125,7 @@ export function JudgeTour({ stepIndex, onStepChange, onClose }: JudgeTourProps) 
               style={{ background: 'var(--metal)' }}
             >
               <Check className="h-3 w-3" />
-              <span>Finish</span>
+              <span>Done</span>
             </button>
           ) : (
             <button

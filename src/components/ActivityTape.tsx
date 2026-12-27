@@ -42,10 +42,10 @@ export function ActivityTape({ items, onOpenXRay }: ActivityTapeProps) {
   return (
     <section id="activity" className="scroll-mt-24 pb-16">
       <div className="mb-4">
-        <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
-          03 · On-Chain Tape
+        <p className="font-mono-tab text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
+          Markets · On-Chain Tape
         </p>
-        <h2 className="font-display mt-1 text-2xl tracking-tight text-[var(--fg)] sm:text-3xl">
+        <h2 className="font-display mt-1 text-3xl tracking-tight text-[var(--fg)]">
           Live Primary &amp; Pool Activity
         </h2>
       </div>

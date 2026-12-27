@@ -175,15 +175,10 @@ export function ArbDesk({
 
   return (
     <section id="arb" className="scroll-mt-24 pb-10">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            01 · Secondary vs Primary Market
-          </p>
-          <h2 className="font-display mt-1 text-2xl tracking-tight text-[var(--fg)] sm:text-3xl">
-            Executable Arbitrage &amp; Drift Desk
-          </h2>
-        </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono-tab text-[11px] uppercase tracking-[0.12em] text-[var(--fg-3)]">
+          {showThinPools ? `All pooled (${pooledList.length})` : `Deep pools ≥1 HYPE (${pooledList.length})`}
+        </p>
 
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--bg-1)] px-3 py-1.5 text-xs text-[var(--fg-2)] transition hover:border-[var(--line-2)]">
           <input

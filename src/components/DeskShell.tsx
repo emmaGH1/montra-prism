@@ -115,7 +115,6 @@ export function DeskShell({
   connectedChainId,
   watchedAddress,
   strandedCount,
-  nestedCount,
   children,
 }: DeskShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -203,10 +202,12 @@ export function DeskShell({
                 const active = activeTab === item.id;
                 const badge =
                   item.id === 'audit' && strandedCount > 0
-                    ? { text: String(strandedCount), tone: 'text-[#f0958f] bg-[#e06c65]/12 border-[#e06c65]/30' }
-                    : item.id === 'portfolio' && nestedCount > 0
-                      ? { text: `${nestedCount}N`, tone: 'text-[var(--gold-2)] bg-[var(--gold)]/10 border-[var(--gold)]/25' }
-                      : null;
+                    ? {
+                        text: String(strandedCount),
+                        title: `${strandedCount} baskets with stranded rewards`,
+                        tone: 'text-[#f0958f] bg-[#e06c65]/12 border-[#e06c65]/30',
+                      }
+                    : null;
 
                 return (
                   <button
@@ -229,6 +230,7 @@ export function DeskShell({
                     </span>
                     {badge && (
                       <span
+                        title={badge.title}
                         className={`rounded border px-1.5 py-0.5 font-mono-tab text-[9px] leading-none ${badge.tone}`}
                       >
                         {badge.text}
@@ -253,7 +255,7 @@ export function DeskShell({
           className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--gold)]/35 bg-[var(--gold)]/10 px-3 py-2 text-xs font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/18"
         >
           <Play className="h-3.5 w-3.5 fill-current" />
-          <span>Start 60s Judge Tour</span>
+          <span>Guided Walkthrough</span>
         </button>
 
         <button
@@ -349,7 +351,7 @@ export function DeskShell({
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)] shadow-[0_0_6px_rgba(94,194,143,0.75)]" />
                 <span>#{blockNumber.toLocaleString('en-US')}</span>
-                {rpcLatencyMs !== null && (
+                {rpcLatencyMs !== null && rpcLatencyMs < 1500 && (
                   <span className="text-[var(--fg-3)]">· {rpcLatencyMs}ms</span>
                 )}
               </div>

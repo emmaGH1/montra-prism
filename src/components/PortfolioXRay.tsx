@@ -85,9 +85,26 @@ export function PortfolioXRay({
     return decomposeWalletPortfolio(data.held, byAddress);
   }, [data?.held, byAddress]);
 
-  const presetMatch = WATCH_PRESETS.find(
-    (p) => p.address.toLowerCase() === effectiveAddress.toLowerCase(),
-  );
+  const { meaningfulHeld, dustHeld } = useMemo(() => {
+    const held = data?.held ?? [];
+    if (!portfolio || portfolio.totalUsd < 1) {
+      return { meaningfulHeld: held, dustHeld: [] };
+    }
+    const meaningful = [];
+    const dust = [];
+    for (const item of held) {
+      const full = byAddress.get(item.composite.address.toLowerCase()) ?? item.composite;
+      const valUsd =
+        item.usd !== null
+          ? item.usd
+          : full.value.usd !== null
+            ? weiToNumber(item.balance, 18) * full.value.usd
+            : 0;
+      if (valUsd >= 0.01) meaningful.push(item);
+      else dust.push(item);
+    }
+    return { meaningfulHeld: meaningful, dustHeld: dust };
+  }, [data?.held, portfolio, byAddress]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,7 +158,7 @@ export function PortfolioXRay({
       {/* Preset switcher strip */}
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono-tab text-[11px] font-medium ${
             isWatchMode || !activeAddress
               ? 'border-[var(--gold)]/40 bg-[var(--gold)]/10 text-[var(--gold-2)]'
               : 'border-[var(--good)]/40 bg-[var(--good)]/10 text-[#86dbb0]'
@@ -152,7 +169,7 @@ export function PortfolioXRay({
           ) : (
             <Wallet className="h-3 w-3" />
           )}
-          {presetMatch ? presetMatch.label : shortAddress(effectiveAddress, 6, 4)}
+          {isWatchMode || !activeAddress ? 'Watching' : 'Connected'} {shortAddress(effectiveAddress, 6, 4)}
         </span>
 
         {WATCH_PRESETS.map((preset) => {
@@ -194,9 +211,9 @@ export function PortfolioXRay({
         </div>
       ) : portfolio ? (
         <>
-          {/* KPI strip */}
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+          {/* Flush hairline KPI grid */}
+          <div className="grid grid-cols-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)] sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+            <div className="p-4">
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
                 Composite Value
               </p>
@@ -204,15 +221,15 @@ export function PortfolioXRay({
                 {formatUsd(portfolio.totalUsd)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+            <div className="p-4">
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                Baskets Held
+                Active Baskets
               </p>
               <p className="mt-1.5 font-mono-tab text-2xl font-medium text-[var(--silver)]">
                 {portfolio.heldCount}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+            <div className="p-4">
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
                 Unique Leaf Tokens
               </p>
@@ -220,7 +237,7 @@ export function PortfolioXRay({
                 {portfolio.leaves.length}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+            <div className="p-4">
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
                 Max Nesting Depth
               </p>
@@ -231,7 +248,7 @@ export function PortfolioXRay({
                 {portfolio.overlaps.length} overlap{portfolio.overlaps.length === 1 ? '' : 's'} found
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-4">
+            <div className="p-4">
               <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
                 Baskets Created
               </p>
@@ -350,15 +367,15 @@ export function PortfolioXRay({
           {/* Held positions */}
           <div>
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--fg-2)]">
-              Held Positions ({data?.held.length ?? 0})
+              Held Positions ({meaningfulHeld.length})
             </h2>
-            {!data?.held.length ? (
+            {!meaningfulHeld.length ? (
               <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-1)] p-6 text-center text-xs text-[var(--fg-3)]">
                 No composite balances held by this address.
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {data.held.map((item) => {
+                {meaningfulHeld.map((item) => {
                   const full = byAddress.get(item.composite.address.toLowerCase()) ?? item.composite;
                   const audit = audits.get(full.address);
                   const shares = weiToNumber(item.balance, 18);
@@ -422,6 +439,14 @@ export function PortfolioXRay({
                   );
                 })}
               </div>
+            )}
+            {dustHeld.length > 0 && (
+              <p className="mt-3 text-[11px] text-[var(--fg-3)]">
+                + {dustHeld.length} dust position{dustHeld.length === 1 ? '' : 's'} (&lt;$0.01) excluded from overlap analysis:{' '}
+                <span className="font-mono-tab text-[var(--fg-2)]">
+                  {dustHeld.map((d) => d.composite.symbol).join(', ')}
+                </span>
+              </p>
             )}
           </div>
 

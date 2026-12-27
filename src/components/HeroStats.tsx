@@ -141,7 +141,7 @@ export function HeroStats({
                 className="inline-flex items-center gap-0.5 font-mono-tab text-[var(--silver)] hover:underline"
               >
                 {shortAddress(factoryState.factoryAddress, 6, 4)}
-                {factoryState.latencyMs !== undefined && ` · ${factoryState.latencyMs}ms`}
+                {factoryState.latencyMs !== undefined && factoryState.latencyMs < 1500 && ` · ${factoryState.latencyMs}ms`}
                 <ArrowUpRight className="h-3 w-3" />
               </a>
             ) : (
