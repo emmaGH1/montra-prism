@@ -59,3 +59,12 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@keyframes prismPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.prism-beam {
+  animation: prismPulse 4.2s ease-in-out infinite;
+}
