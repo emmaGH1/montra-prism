@@ -32,6 +32,7 @@ interface DeskShellProps {
   connectedAddress: Address | null;
   connectedChainId: number | null;
   watchedAddress: Address | null;
+  onClearWatch: () => void;
   strandedCount: number;
   nestedCount: number;
   children: ReactNode;
@@ -115,6 +116,7 @@ export function DeskShell({
   connectedAddress,
   connectedChainId,
   watchedAddress,
+  onClearWatch,
   strandedCount,
   children,
 }: DeskShellProps) {
@@ -253,32 +255,51 @@ export function DeskShell({
           Guided Walkthrough
         </Button>
 
-        <button
-          type="button"
+        <div
+          role="button"
+          tabIndex={0}
           onClick={() => {
             onOpenWalletModal();
             setMobileOpen(false);
           }}
-          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-secondary"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpenWalletModal();
+              setMobileOpen(false);
+            }
+          }}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-secondary"
         >
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">
               {isWatchingOnly
-                ? 'Watching'
+                ? 'Watching (read-only)'
                 : connectedAddress
                   ? 'Connected'
-                  : 'Read-only mode'}
+                  : 'No wallet connected'}
             </p>
             <p className="truncate font-mono-tab text-xs font-medium text-foreground">
-              {activeDisplay ? shortAddress(activeDisplay, 6, 4) : 'Watch / Wallet'}
+              {activeDisplay ? shortAddress(activeDisplay, 6, 4) : 'Watch or connect'}
             </p>
           </div>
           {isWatchingOnly ? (
-            <Eye className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClearWatch();
+              }}
+              aria-label="Clear watched wallet"
+              title="Clear watched wallet"
+              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           ) : (
             <Wallet className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
-        </button>
+        </div>
       </div>
     </div>
   );
@@ -350,34 +371,54 @@ export function DeskShell({
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             </Button>
 
-            <Button
-              variant={wrongChain ? 'secondary' : activeDisplay ? 'outline' : 'default'}
-              size="sm"
-              onClick={onOpenWalletModal}
-              className={
-                wrongChain
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
-                  : activeDisplay
-                    ? 'font-mono-tab'
-                    : undefined
-              }
-            >
-              {wrongChain ? (
-                <span>Switch Elysium</span>
-              ) : isWatchingOnly ? (
-                <>
-                  <Eye className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{shortAddress(watchedAddress)}</span>
-                </>
-              ) : connectedAddress ? (
+            {wrongChain ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onOpenWalletModal}
+                className="border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+              >
+                Switch Elysium
+              </Button>
+            ) : isWatchingOnly ? (
+              <div className="inline-flex h-8 items-center overflow-hidden rounded-md border border-amber-500/35 bg-amber-500/10 text-xs font-medium text-amber-300">
+                <button
+                  type="button"
+                  onClick={onOpenWalletModal}
+                  className="inline-flex h-full cursor-pointer items-center gap-1.5 px-2.5 transition-colors hover:bg-amber-500/15"
+                >
+                  <Eye className="h-3.5 w-3.5 shrink-0" />
+                  <span>Watching</span>
+                  <span className="hidden font-mono-tab sm:inline">
+                    · {shortAddress(watchedAddress)}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClearWatch}
+                  aria-label="Stop watching wallet"
+                  title="Stop watching"
+                  className="inline-flex h-full cursor-pointer items-center justify-center border-l border-amber-500/25 px-2 transition-colors hover:bg-amber-500/20 hover:text-amber-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : connectedAddress ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onOpenWalletModal}
+                className="font-mono-tab"
+              >
+                <Wallet className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{shortAddress(connectedAddress)}</span>
-              ) : (
-                <>
-                  <Wallet className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">Watch / Wallet</span>
-                </>
-              )}
-            </Button>
+              </Button>
+            ) : (
+              <Button size="sm" onClick={onOpenWalletModal}>
+                <Wallet className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Watch / Connect</span>
+              </Button>
+            )}
           </div>
         </header>
 

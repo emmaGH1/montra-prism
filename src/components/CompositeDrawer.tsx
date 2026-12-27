@@ -59,6 +59,7 @@ import { Dialog, DialogTitle, SheetContent } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Separator } from './ui/separator';
+import { Skeleton } from './ui/skeleton';
 import {
   Table,
   TableBody,
@@ -413,13 +414,16 @@ export function CompositeDrawer({
                   chainState?.isComposite ? 'text-emerald-400' : 'text-amber-400'
                 }`}
               />
-              {chainLoading && !chainState
-                ? 'Verifying on-chain…'
-                : chainError
-                  ? 'RPC verify error'
-                  : chainState?.isComposite
-                    ? 'isComposite = true'
-                    : 'Not verified on factory'}
+              {chainLoading && !chainState ? (
+                <span className="inline-flex items-center gap-2">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3.5 w-20" />
+                </span>
+              ) : chainError
+                ? 'RPC verify error'
+                : chainState?.isComposite
+                  ? 'isComposite = true'
+                  : 'Not verified on factory'}
             </span>
             {chainState && (
               <>
@@ -463,8 +467,44 @@ export function CompositeDrawer({
           )}
 
           {loading ? (
-            <div className="py-16 text-center text-sm text-muted-foreground">
-              Loading live recipe, pools, and holders…
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Skeleton className="h-3.5 w-40" />
+                  <Skeleton className="h-3.5 w-24" />
+                </div>
+                <Skeleton className="h-2 w-full rounded-full" />
+              </div>
+
+              <Card className="p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-3.5 w-44" />
+                    <Skeleton className="h-3 w-32" />
+                  </div>
+                  <div className="flex gap-4">
+                    <Skeleton className="h-7 w-12" />
+                    <Skeleton className="h-7 w-12" />
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="space-y-3 p-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 border-b border-border/60 pb-2.5 last:border-0 last:pb-0">
+                    <Skeleton className="h-4 w-28" />
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-5 w-20" />
+                  </div>
+                ))}
+              </Card>
+
+              <div className="space-y-2">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <Skeleton key={i} className="h-16 w-full rounded-lg" />
+                ))}
+              </div>
             </div>
           ) : loadError ? (
             <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-400">

@@ -34,6 +34,7 @@ import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Separator } from './ui/separator';
+import { Skeleton } from './ui/skeleton';
 import {
   Table,
   TableBody,
@@ -55,6 +56,7 @@ interface LandingPageProps {
     holders: number;
   };
   factoryState: OnChainFactoryState | null;
+  loading?: boolean;
   onEnterDesk: (tab?: DeskTab) => void;
   onStartTour: () => void;
   onTryDemoWallet: (wallet: Address) => void;
@@ -145,6 +147,7 @@ export function LandingPage({
   audits,
   totals,
   factoryState,
+  loading = false,
   onEnterDesk,
   onStartTour,
   onTryDemoWallet,
@@ -498,34 +501,50 @@ export function LandingPage({
           <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             <div className="p-5">
               <p className="text-xs text-muted-foreground">Active composites</p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
-                {factoryState?.count ?? (totals.composites || '—')}
-              </p>
+              {loading && composites.length === 0 ? (
+                <Skeleton className="mt-2 h-7 w-16" />
+              ) : (
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+                  {factoryState?.count ?? (totals.composites || '—')}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">Verified on factory</p>
             </div>
             <div className="p-5">
               <p className="text-xs text-muted-foreground">Total held</p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
-                {totals.heldUsd ? formatUsd(totals.heldUsd, { compact: true }) : '—'}
-              </p>
+              {loading && composites.length === 0 ? (
+                <Skeleton className="mt-2 h-7 w-24" />
+              ) : (
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+                  {totals.heldUsd ? formatUsd(totals.heldUsd, { compact: true }) : '—'}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 Across {totals.holders || '—'} wallets
               </p>
             </div>
             <div className="p-5">
               <p className="text-xs text-muted-foreground">Widest deep spread</p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-amber-400">
-                {stats.bestSpread ? formatBps(stats.bestSpread.bps) : '—'}
-              </p>
+              {loading && composites.length === 0 ? (
+                <Skeleton className="mt-2 h-7 w-20" />
+              ) : (
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-amber-400">
+                  {stats.bestSpread ? formatBps(stats.bestSpread.bps) : '—'}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
                 {stats.bestSpread ? `${stats.bestSpread.sym} vs NAV` : 'Deep pool spread'}
               </p>
             </div>
             <div className="p-5">
               <p className="text-xs text-muted-foreground">Nested / Stranded</p>
-              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
-                {stats.nested} / {stats.stranded}
-              </p>
+              {loading && composites.length === 0 ? (
+                <Skeleton className="mt-2 h-7 w-20" />
+              ) : (
+                <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+                  {stats.nested} / {stats.stranded}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">Flagged across catalog</p>
             </div>
           </div>
@@ -616,7 +635,7 @@ export function LandingPage({
                   </div>
 
                   <div className="space-y-5 lg:col-span-7">
-                    {activeShowcase.composite && (
+                    {activeShowcase.composite ? (
                       <>
                         <div>
                           <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
@@ -690,6 +709,27 @@ export function LandingPage({
                           </>
                         )}
                       </>
+                    ) : (
+                      <div className="space-y-5">
+                        <div className="space-y-2">
+                          <Skeleton className="h-3.5 w-48" />
+                          <Skeleton className="h-2 w-full rounded-full" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+                          ))}
+                        </div>
+                        <Separator />
+                        <div className="grid grid-cols-3 gap-4">
+                          {Array.from({ length: 3 }).map((_, i) => (
+                            <div key={i} className="space-y-1.5">
+                              <Skeleton className="h-3 w-16" />
+                              <Skeleton className="h-5 w-20" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>

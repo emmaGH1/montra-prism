@@ -5,6 +5,7 @@ import type { ActivityItem } from '../lib/types';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
+import { Skeleton } from './ui/skeleton';
 import {
   Table,
   TableBody,
@@ -16,6 +17,7 @@ import {
 
 interface ActivityTapeProps {
   items: ActivityItem[];
+  loading?: boolean;
   onOpenXRay: (address: string) => void;
 }
 
@@ -42,7 +44,7 @@ const FILTERS = [
 
 type ActivityFilter = (typeof FILTERS)[number]['id'];
 
-export function ActivityTape({ items, onOpenXRay }: ActivityTapeProps) {
+export function ActivityTape({ items, loading = false, onOpenXRay }: ActivityTapeProps) {
   const [filter, setFilter] = useState<ActivityFilter>('all');
 
   const filtered = useMemo(() => {
@@ -93,12 +95,33 @@ export function ActivityTape({ items, onOpenXRay }: ActivityTapeProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.length === 0 ? (
+            {loading && items.length === 0 ? (
+              Array.from({ length: 7 }).map((_, i) => (
+                <TableRow key={i}>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="h-5 w-[76px]" />
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="h-4 w-20" />
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="ml-auto h-4 w-16" />
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="ml-auto h-4 w-20" />
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="ml-auto h-4 w-12" />
+                  </TableCell>
+                  <TableCell className="px-4 py-2.5">
+                    <Skeleton className="ml-auto h-4 w-16" />
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
-                  {items.length === 0
-                    ? 'Loading recent Elysium activity…'
-                    : 'No events match this filter.'}
+                  No events match this filter.
                 </TableCell>
               </TableRow>
             ) : (

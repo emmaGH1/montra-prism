@@ -59,6 +59,7 @@ import {
   SelectValue,
 } from './ui/select';
 import { Separator } from './ui/separator';
+import { Skeleton } from './ui/skeleton';
 import { Slider } from './ui/slider';
 import {
   Table,
@@ -130,6 +131,7 @@ export function BasketLab({
   };
 
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [assetFilter, setAssetFilter] = useState('');
 
@@ -184,6 +186,9 @@ export function BasketLab({
       .catch((err: unknown) => {
         if (active)
           setCatalogError(err instanceof Error ? err.message : 'Failed to load asset catalog');
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
       });
     return () => {
       active = false;
@@ -678,7 +683,18 @@ export function BasketLab({
                   />
 
                   <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-                    {draftLegs.length === 0 ? (
+                    {catalogLoading && draftLegs.length === 0 ? (
+                      Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="flex items-center gap-4 px-3.5 py-3">
+                          <div className="w-[126px] space-y-1.5">
+                            <Skeleton className="h-3.5 w-16" />
+                            <Skeleton className="h-3 w-20" />
+                          </div>
+                          <Skeleton className="h-2 flex-1 rounded-full" />
+                          <Skeleton className="h-8 w-20" />
+                        </div>
+                      ))
+                    ) : draftLegs.length === 0 ? (
                       <p className="px-4 py-6 text-center text-xs text-muted-foreground">
                         Add at least one asset below to configure a recipe.
                       </p>
@@ -792,7 +808,13 @@ export function BasketLab({
                     />
                   </div>
 
-                  {catalogError ? (
+                  {catalogLoading ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {Array.from({ length: 12 }).map((_, i) => (
+                        <Skeleton key={i} className="h-7 w-16 rounded-md" />
+                      ))}
+                    </div>
+                  ) : catalogError ? (
                     <p className="text-xs text-red-400">{catalogError}</p>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">

@@ -3,6 +3,7 @@ import { fetchCompositeSeries } from '../lib/api';
 import { formatBps, formatHype, formatUsd, safeNum, weiToNumber } from '../lib/format';
 import type { CompositeSummary, SeriesPoint, SeriesRange } from '../lib/types';
 import { Card, CardContent } from './ui/card';
+import { Skeleton } from './ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 type ChartMode = 'hype' | 'spread' | 'usd';
@@ -234,7 +235,7 @@ export function DriftChart({ composite }: DriftChartProps) {
                   {composite.symbol}
                 </span>
               </div>
-              {activePoint && (
+              {activePoint ? (
                 <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono-tab text-xs">
                   <span className="text-muted-foreground">{formatTooltipTime(activePoint.t)}</span>
                   <span>
@@ -268,7 +269,14 @@ export function DriftChart({ composite }: DriftChartProps) {
                     {formatHype(weiToNumber(activePoint.volumeHype, 18), { suffix: false })}
                   </span>
                 </div>
-              )}
+              ) : loading ? (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-3.5 w-20" />
+                  <Skeleton className="h-3.5 w-16" />
+                </div>
+              ) : null}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -295,8 +303,31 @@ export function DriftChart({ composite }: DriftChartProps) {
 
           <div className="relative mt-4">
             {loading ? (
-              <div className="flex h-[240px] items-center justify-center text-xs text-muted-foreground">
-                Loading {range} series for {composite.symbol}…
+              <div className="flex h-[240px] flex-col justify-between py-3">
+                <div className="relative flex flex-1 flex-col justify-between border-b border-border/70 pb-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3">
+                      <Skeleton className="h-2.5 w-10 shrink-0" />
+                      <div className="h-px flex-1 bg-border/60" />
+                    </div>
+                  ))}
+                  <div className="absolute inset-x-12 inset-y-2 flex items-end justify-between gap-2">
+                    {[38, 56, 48, 72, 61, 80, 52, 68, 44, 75, 58, 66, 42, 70, 54, 62].map(
+                      (pct, idx) => (
+                        <Skeleton
+                          key={idx}
+                          className="w-full max-w-[28px] rounded-sm"
+                          style={{ height: `${pct}%` }}
+                        />
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-between px-12 pt-2">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-2.5 w-12" />
+                  ))}
+                </div>
               </div>
             ) : error ? (
               <div className="flex h-[240px] items-center justify-center text-xs text-red-400">

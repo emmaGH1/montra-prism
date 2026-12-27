@@ -12,6 +12,8 @@ import { LandingPage } from './components/LandingPage';
 import { PortfolioXRay } from './components/PortfolioXRay';
 import { SafetyAuditTable } from './components/SafetyAuditTable';
 import { WalletModal } from './components/WalletModal';
+import { Card } from './components/ui/card';
+import { Skeleton } from './components/ui/skeleton';
 import { auditComposite } from './lib/analytics';
 import {
   clearApiCache,
@@ -71,14 +73,15 @@ export default function App() {
 
   const [connectedAddress, setConnectedAddress] = useState<Address | null>(null);
   const [connectedChainId, setConnectedChainId] = useState<number | null>(null);
-  const [watchedAddress, setWatchedAddress] = useState<Address | null>(() => {
+  const [watchedAddress, setWatchedAddress] = useState<Address | null>(null);
+
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('prism_watched_wallet');
-      return saved ? (saved as Address) : null;
+      localStorage.removeItem('prism_watched_wallet');
     } catch {
-      return null;
+      // Ignore storage errors
     }
-  });
+  }, []);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tourStep, setTourStep] = useState<number | null>(null);
@@ -210,11 +213,6 @@ export default function App() {
 
   const handleWatchAddress = useCallback((addr: Address) => {
     setWatchedAddress(addr);
-    try {
-      localStorage.setItem('prism_watched_wallet', addr);
-    } catch {
-      // Ignore storage errors
-    }
   }, []);
 
   const handleClearWatch = () => {
@@ -325,6 +323,7 @@ export default function App() {
           audits={audits}
           totals={totals}
           factoryState={factoryState}
+          loading={loading}
           onEnterDesk={(tab = 'arb') => navigate({ view: 'desk', tab })}
           onStartTour={() => applyTourStep(0)}
           onTryDemoWallet={handleTryDemoWallet}
@@ -344,6 +343,7 @@ export default function App() {
           connectedAddress={connectedAddress}
           connectedChainId={connectedChainId}
           watchedAddress={watchedAddress}
+          onClearWatch={handleClearWatch}
           strandedCount={strandedCount}
           nestedCount={nestedCount}
         >
@@ -361,9 +361,72 @@ export default function App() {
           )}
 
           {loading ? (
-            <div className="space-y-4 py-10">
-              <div className="h-32 animate-pulse rounded-xl border border-border bg-card" />
-              <div className="h-80 animate-pulse rounded-xl border border-border bg-card" />
+            <div className="space-y-6 pt-6 pb-12">
+              <div className="space-y-2">
+                <Skeleton className="h-7 w-48" />
+                <Skeleton className="h-4 w-96 max-w-full" />
+              </div>
+
+              <Card className="overflow-hidden">
+                <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="space-y-2 p-4">
+                      <Skeleton className="h-3.5 w-24" />
+                      <Skeleton className="h-7 w-28" />
+                      <Skeleton className="h-3 w-32" />
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="space-y-2.5 lg:col-span-5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Card key={i} className="space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-2">
+                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-3.5 w-44" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Skeleton className="ml-auto h-5 w-16" />
+                          <Skeleton className="h-5 w-20" />
+                        </div>
+                      </div>
+                      <Skeleton className="h-3 w-48" />
+                    </Card>
+                  ))}
+                </div>
+                <Card className="space-y-5 p-5 lg:col-span-7">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-2">
+                      <Skeleton className="h-5 w-44" />
+                      <Skeleton className="h-3.5 w-72 max-w-full" />
+                    </div>
+                    <Skeleton className="h-6 w-24" />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-background p-3.5">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="space-y-1.5">
+                        <Skeleton className="h-3 w-16" />
+                        <Skeleton className="h-4 w-20" />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-2 w-full rounded-full" />
+                  </div>
+                  <div className="space-y-2.5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <div key={i} className="flex items-center justify-between gap-4">
+                        <Skeleton className="h-3.5 w-40" />
+                        <Skeleton className="h-3.5 w-20" />
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </div>
             </div>
           ) : deskTab === 'arb' ? (
             <>
@@ -390,6 +453,7 @@ export default function App() {
             <div className="pt-8">
               <ActivityTape
                 items={activity}
+                loading={loading}
                 onOpenXRay={(addr) => openXRay(addr, 'recipe')}
               />
             </div>

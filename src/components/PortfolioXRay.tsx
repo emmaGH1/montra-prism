@@ -22,6 +22,7 @@ import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Skeleton } from './ui/skeleton';
 import {
   Table,
   TableBody,
@@ -197,9 +198,53 @@ export function PortfolioXRay({
       </Card>
 
       {loading ? (
-        <div className="space-y-4">
-          <div className="h-28 animate-pulse rounded-xl border border-border bg-card" />
-          <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
+        <div className="space-y-6">
+          <Card className="overflow-hidden">
+            <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="space-y-2 p-4">
+                  <Skeleton className="h-3.5 w-24" />
+                  <Skeleton className="h-7 w-20" />
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <CardContent className="space-y-4 p-5">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-52" />
+                <Skeleton className="h-3.5 w-80 max-w-full" />
+              </div>
+              <Skeleton className="h-2 w-full rounded-full" />
+              <div className="space-y-2.5 pt-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 border-b border-border/60 pb-2.5 last:border-0">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="hidden h-5 w-36 sm:block" />
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <Card key={i} className="space-y-3 p-4">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+                <Skeleton className="h-3.5 w-44" />
+                <div className="flex justify-end gap-2 border-t border-border pt-3">
+                  <Skeleton className="h-7 w-16" />
+                  <Skeleton className="h-7 w-24" />
+                </div>
+              </Card>
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-400">

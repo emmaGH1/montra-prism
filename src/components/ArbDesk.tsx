@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from './ui/select';
 import { Slider } from './ui/slider';
+import { Skeleton } from './ui/skeleton';
 import { Switch } from './ui/switch';
 import { Table, TableBody, TableCell, TableRow } from './ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -229,7 +230,23 @@ export function ArbDesk({
         {/* Pool selector list */}
         <div className="lg:col-span-5">
           <div className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
-            {pooledList.map((c) => {
+            {pooledList.length === 0 ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <Card key={i} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-28" />
+                      <Skeleton className="h-3.5 w-44" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Skeleton className="ml-auto h-5 w-16" />
+                      <Skeleton className="h-5 w-20" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-3 w-48" />
+                </Card>
+              ))
+            ) : pooledList.map((c) => {
               const audit = audits.get(c.address);
               const spread = audit?.spreadBps ?? null;
               const isSelected = activeComposite?.address.toLowerCase() === c.address.toLowerCase();
@@ -506,9 +523,11 @@ export function ArbDesk({
                           <span className="inline-flex items-center gap-1.5">
                             <span>
                               Underlying leg route fees (
-                              {detailLoading && !sim.routeFeeReady
-                                ? 'loading…'
-                                : `${(sim.routeFeeBps / 100).toFixed(2)}%`}
+                              {detailLoading && !sim.routeFeeReady ? (
+                                <Skeleton className="inline-block h-3.5 w-12 align-middle" />
+                              ) : (
+                                `${(sim.routeFeeBps / 100).toFixed(2)}%`
+                              )}
                               )
                             </span>
                             {sim.hasDynamicFeeEstimate && (
@@ -598,8 +617,34 @@ export function ArbDesk({
               </CardFooter>
             </>
           ) : (
-            <CardContent className="flex h-64 items-center justify-center text-sm text-muted-foreground">
-              Loading pooled composites…
+            <CardContent className="space-y-5 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-44" />
+                  <Skeleton className="h-3.5 w-72 max-w-full" />
+                </div>
+                <Skeleton className="h-6 w-24" />
+              </div>
+              <div className="grid grid-cols-3 gap-3 rounded-lg border border-border bg-background p-3.5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="space-y-1.5">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-4 w-20" />
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-2 w-full rounded-full" />
+              </div>
+              <div className="space-y-2.5">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between gap-4">
+                    <Skeleton className="h-3.5 w-40" />
+                    <Skeleton className="h-3.5 w-20" />
+                  </div>
+                ))}
+              </div>
             </CardContent>
           )}
         </Card>
