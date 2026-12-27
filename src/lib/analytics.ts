@@ -1,11 +1,17 @@
 import { safeNum, weiToNumber } from './format';
 import type {
+  Address,
   ArbSimulation,
   AuditFlag,
+  CollateralAssessment,
   CompositeAudit,
   CompositeDetail,
   CompositeSummary,
   HealthGrade,
+  LeafExposure,
+  PortfolioDecomposition,
+  SpectrumDecomposition,
+  WalletHeldItem,
 } from './types';
 
 export const DYNAMIC_FEE_FLAG = 8388608; // 0x800000 Uniswap v4 dynamic fee sentinel
@@ -37,6 +43,7 @@ export function auditComposite(summary: CompositeSummary): CompositeAudit {
   const hasDeepPool = Boolean(summary.pool && depthHypeNum >= DEEP_POOL_MIN_HYPE);
   const spreadBps = getPoolSpreadBps(summary);
   const hcSpreadBps = getHypercoreSpreadBps(summary);
+  const isNested = summary.legs.some((l) => l.kind === 'composite');
 
   let riskCount = 0;
 
@@ -46,6 +53,15 @@ export function auditComposite(summary: CompositeSummary): CompositeAudit {
       label: 'Montra Verified',
       description: 'Created by Montra with a blue verification badge on the official site.',
       severity: 'verified',
+    });
+  }
+
+  if (isNested) {
+    flags.push({
+      code: 'nested',
+      label: 'Nested Basket',
+      description: 'Holds one or more other Montra composites inside its recipe. Expand in X-Ray for flattened leaf exposure.',
+      severity: 'info',
     });
   }
 
@@ -135,6 +151,7 @@ export function auditComposite(summary: CompositeSummary): CompositeAudit {
     grade,
     flags,
     hasDeepPool,
+    isNested,
     depthHypeNum,
     spreadBps,
     hcSpreadBps,
@@ -317,5 +334,309 @@ export function simulateArbitrage(
     optimalProfitHype,
     verdict,
     sharesEstimate,
+  };
+}
+
+// --- v2 Recursive Spectrum Decomposition & Lending Collateral Valuer ---
+
+export function decomposeCompositeRecursive(
+  composite: CompositeSummary,
+  byAddress: Map<string, CompositeSummary>,
+  maxAllowedDepth = 4,
+): SpectrumDecomposition {
+  const leafMap = new Map<string, LeafExposure>();
+  let isNested = false;
+  let maxDepth = 1;
+  let nestedLegCount = 0;
+
+  const visit = (
+    node: CompositeSummary,
+    parentWeightFraction: number,
+    parentUsd: number | null,
+    depth: number,
+    topSourceSymbol: string,
+    topSourceAddress: Address,
+    visited: Set<string>,
+  ) => {
+    if (depth > maxDepth) maxDepth = depth;
+    const nodeAddr = node.address.toLowerCase();
+    const totalWeightBps = node.legs.reduce((acc, l) => acc + Math.max(0, l.weightBps), 0) || 10_000;
+
+    for (const leg of node.legs) {
+      const legFraction = (Math.max(0, leg.weightBps) / totalWeightBps) * parentWeightFraction;
+      const legAddr = leg.address.toLowerCase();
+      const childComposite =
+        leg.kind === 'composite' ? byAddress.get(legAddr) ?? null : null;
+
+      if (leg.kind === 'composite' && depth === 1) {
+        isNested = true;
+        nestedLegCount += 1;
+      }
+
+      if (childComposite && depth < maxAllowedDepth && !visited.has(legAddr)) {
+        isNested = true;
+        const nextVisited = new Set(visited);
+        nextVisited.add(nodeAddr);
+        nextVisited.add(legAddr);
+        const childUsd = parentUsd !== null ? parentUsd * (Math.max(0, leg.weightBps) / totalWeightBps) : null;
+        const srcSym = depth === 1 ? childComposite.symbol : topSourceSymbol;
+        const srcAddr = depth === 1 ? childComposite.address : topSourceAddress;
+        visit(childComposite, legFraction, childUsd, depth + 1, srcSym, srcAddr, nextVisited);
+        continue;
+      }
+
+      const contribBps = legFraction * 10_000;
+      const contribUsd = parentUsd !== null ? parentUsd * (Math.max(0, leg.weightBps) / totalWeightBps) : null;
+      const existing = leafMap.get(legAddr);
+      if (existing) {
+        existing.weightBps += contribBps;
+        if (contribUsd !== null) existing.usd = (existing.usd ?? 0) + contribUsd;
+        const src = existing.sources.find((s) => s.address.toLowerCase() === topSourceAddress.toLowerCase());
+        if (src) {
+          src.contributionBps += contribBps;
+          if (contribUsd !== null) src.contributionUsd = (src.contributionUsd ?? 0) + contribUsd;
+        } else {
+          existing.sources.push({
+            symbol: topSourceSymbol,
+            address: topSourceAddress,
+            contributionBps: contribBps,
+            contributionUsd: contribUsd,
+          });
+        }
+      } else {
+        leafMap.set(legAddr, {
+          address: leg.address,
+          symbol: leg.symbol,
+          kind: leg.kind,
+          weightBps: contribBps,
+          usd: contribUsd,
+          sources: [
+            {
+              symbol: topSourceSymbol,
+              address: topSourceAddress,
+              contributionBps: contribBps,
+              contributionUsd: contribUsd,
+            },
+          ],
+        });
+      }
+    }
+  };
+
+  const baseUsd = composite.value.usd;
+  visit(
+    composite,
+    1,
+    baseUsd,
+    1,
+    composite.symbol,
+    composite.address,
+    new Set([composite.address.toLowerCase()]),
+  );
+
+  const leaves = Array.from(leafMap.values()).sort((a, b) => b.weightBps - a.weightBps);
+  const overlaps = leaves.filter((l) => l.sources.length >= 2);
+
+  return {
+    isNested,
+    maxDepth,
+    nestedLegCount,
+    leaves,
+    overlaps,
+  };
+}
+
+export function decomposeWalletPortfolio(
+  heldItems: WalletHeldItem[],
+  byAddress: Map<string, CompositeSummary>,
+): PortfolioDecomposition {
+  let totalUsd = 0;
+  let nestedHeldCount = 0;
+  let maxDepth = 1;
+  let strandedCount = 0;
+  let harvestableCount = 0;
+
+  for (const item of heldItems) {
+    const shareCount = weiToNumber(item.balance, 18);
+    const valUsd =
+      item.usd !== null && Number.isFinite(item.usd)
+        ? item.usd
+        : item.composite.value.usd !== null
+          ? shareCount * item.composite.value.usd
+          : 0;
+    totalUsd += valUsd;
+    if (item.composite.stranded.length > 0) strandedCount += 1;
+    if (item.composite.rewardsInside.length > 0) harvestableCount += 1;
+  }
+
+  const leafMap = new Map<string, LeafExposure>();
+
+  for (const item of heldItems) {
+    const shareCount = weiToNumber(item.balance, 18);
+    const positionUsd =
+      item.usd !== null && Number.isFinite(item.usd)
+        ? item.usd
+        : item.composite.value.usd !== null
+          ? shareCount * item.composite.value.usd
+          : 0;
+    const positionWeight = totalUsd > 0 ? positionUsd / totalUsd : 0;
+
+    // Enrich with global composite list if available for full recursive expansion
+    const fullSummary = byAddress.get(item.composite.address.toLowerCase()) ?? item.composite;
+    const decomp = decomposeCompositeRecursive(fullSummary, byAddress);
+    if (decomp.isNested) nestedHeldCount += 1;
+    if (decomp.maxDepth > maxDepth) maxDepth = decomp.maxDepth;
+
+    for (const leaf of decomp.leaves) {
+      const leafWeightInPortfolio = positionWeight * leaf.weightBps;
+      const leafUsd = positionUsd * (leaf.weightBps / 10_000);
+      const key = leaf.address.toLowerCase();
+      const existing = leafMap.get(key);
+      if (existing) {
+        existing.weightBps += leafWeightInPortfolio;
+        existing.usd = (existing.usd ?? 0) + leafUsd;
+        existing.sources.push({
+          symbol: fullSummary.symbol,
+          address: fullSummary.address,
+          contributionBps: leafWeightInPortfolio,
+          contributionUsd: leafUsd,
+        });
+      } else {
+        leafMap.set(key, {
+          address: leaf.address,
+          symbol: leaf.symbol,
+          kind: leaf.kind,
+          weightBps: leafWeightInPortfolio,
+          usd: leafUsd,
+          sources: [
+            {
+              symbol: fullSummary.symbol,
+              address: fullSummary.address,
+              contributionBps: leafWeightInPortfolio,
+              contributionUsd: leafUsd,
+            },
+          ],
+        });
+      }
+    }
+  }
+
+  const leaves = Array.from(leafMap.values()).sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
+  const overlaps = leaves.filter((l) => l.sources.length >= 2);
+
+  return {
+    totalUsd,
+    heldCount: heldItems.length,
+    nestedHeldCount,
+    maxDepth,
+    strandedCount,
+    harvestableCount,
+    leaves,
+    overlaps,
+  };
+}
+
+function classifyLegLtv(symbol: string, kind: string): { baseLtvPct: number; reason: string; isEquity: boolean } {
+  const sym = symbol.toUpperCase();
+  if (kind === 'wrapped' || sym === 'WHYPE' || sym === 'KHYPE' || sym === 'USDC') {
+    return { baseLtvPct: 80, reason: 'Deep native / stable quote asset', isEquity: false };
+  }
+  if (sym.startsWith('EQ') || sym === 'WSPYX' || sym === 'WQQQX' || sym === 'WNVDAX') {
+    return { baseLtvPct: 65, reason: 'Tokenized equity (issuer & market-hours risk)', isEquity: true };
+  }
+  if (kind === 'quote' || sym === 'KNTQ' || sym === 'MONTRA') {
+    return { baseLtvPct: 68, reason: 'Ecosystem quote / governance token', isEquity: false };
+  }
+  if (kind === 'composite') {
+    return { baseLtvPct: 60, reason: 'Nested composite (adds liquidation hops)', isEquity: false };
+  }
+  if (kind === 'launch') {
+    return { baseLtvPct: 30, reason: 'Montra launch token (volatile / thin depth)', isEquity: false };
+  }
+  return { baseLtvPct: 40, reason: 'Unclassified ERC-20 leg', isEquity: false };
+}
+
+export function assessCollateral(
+  summary: CompositeSummary,
+  detail: CompositeDetail | null,
+): CollateralAssessment {
+  const hasUnpriced = summary.value.unpriced.length > 0;
+  const hasStale = (summary.value.stale?.length ?? 0) > 0;
+  const oraclePass = summary.value.trusted && !hasUnpriced && !hasStale && (summary.value.usd ?? 0) > 0;
+
+  let oracleReason = 'All underlying legs carry fresh, trusted reference prices (all-or-nothing pass).';
+  if (!oraclePass) {
+    if (hasUnpriced) {
+      oracleReason = `Rejected: ${summary.value.unpriced.length} leg(s) lack a trusted price. Per Montra lending spec, never value a partial basket.`;
+    } else if (hasStale) {
+      oracleReason = `Rejected: ${summary.value.stale.length} leg(s) have stale prices.`;
+    } else {
+      oracleReason = 'Rejected: composite NAV is marked untrusted by indexer.';
+    }
+  }
+
+  let weakestLeg: CollateralAssessment['weakestLeg'] = null;
+  let hasEquityIssuerRisk = false;
+  let hasNestedLeg = false;
+
+  for (const leg of summary.legs) {
+    const info = classifyLegLtv(leg.symbol, leg.kind);
+    if (info.isEquity) hasEquityIssuerRisk = true;
+    if (leg.kind === 'composite') hasNestedLeg = true;
+    if (!weakestLeg || info.baseLtvPct < weakestLeg.baseLtvPct) {
+      weakestLeg = {
+        symbol: leg.symbol,
+        kind: leg.kind,
+        baseLtvPct: info.baseLtvPct,
+        reason: info.reason,
+      };
+    }
+  }
+
+  let maxLtvPct = oraclePass ? (weakestLeg?.baseLtvPct ?? 50) : 0;
+  const penalties: string[] = [];
+
+  if (oraclePass && hasNestedLeg) {
+    maxLtvPct -= 10;
+    penalties.push('−10% nested composite complexity haircut');
+  }
+  if (oraclePass && summary.inKindOnly) {
+    maxLtvPct -= 10;
+    penalties.push('−10% in-kind-only exit (no HYPE zap route)');
+  }
+  if (oraclePass && summary.stranded.length > 0) {
+    maxLtvPct -= 10;
+    penalties.push(`−10% stranded rewards (${summary.stranded.length} legs)`);
+  }
+  if (oraclePass && !summary.byMontra) {
+    maxLtvPct -= 5;
+    penalties.push('−5% permissionless (non-house) composite discount');
+  }
+  if (oraclePass && (summary.nameShared || summary.linkName)) {
+    maxLtvPct -= 5;
+    penalties.push('−5% shared/look-alike name verification risk');
+  }
+
+  maxLtvPct = oraclePass ? Math.max(10, Math.min(80, maxLtvPct)) : 0;
+  const liquidationThresholdPct = oraclePass ? Math.min(90, maxLtvPct + 8) : 0;
+  const haircutPct = 100 - maxLtvPct;
+
+  const mainPool = detail?.pools?.find((p) => p.main) ?? null;
+  const maxLiquidatableHype = mainPool
+    ? weiToNumber(mainPool.depthHype, 18)
+    : summary.pool
+      ? weiToNumber(summary.pool.depthHype, 18)
+      : null;
+
+  return {
+    oraclePass,
+    oracleReason,
+    maxLtvPct,
+    liquidationThresholdPct,
+    haircutPct,
+    weakestLeg,
+    penalties,
+    hasEquityIssuerRisk,
+    maxLiquidatableHype,
   };
 }

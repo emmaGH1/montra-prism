@@ -5,13 +5,14 @@ import {
   defineChain,
   encodeFunctionData,
   http,
+  isAddress,
   keccak256,
   parseAbi,
   stringToHex,
   toBytes,
   zeroAddress,
 } from 'viem';
-import type { Address, OnChainCompositeState, OnChainFactoryState } from './types';
+import type { Address, OnChainCompositeState, OnChainFactoryState, WatchPreset } from './types';
 
 export const ELYSIUM_RPC = 'https://rpc.montramarkets.xyz';
 export const ELYSIUM_RPC_FALLBACK = 'https://rpc.elysium.kinetiq.xyz';
@@ -53,7 +54,39 @@ export const factoryAbi = parseAbi([
   'function isComposite(address composite) view returns (bool)',
   'function count() view returns (uint256)',
   'function implementation() view returns (address)',
+  'function create(string name, string symbol, address[] assets, uint256[] units, uint256 claimMask) returns (address composite)',
 ]);
+
+export const WATCH_PRESETS: WatchPreset[] = [
+  {
+    address: '0xd0a2114f6a382d2150ec343470f6c4588029da90',
+    label: 'Nested Vault (DWSR7)',
+    shortDesc: '2-layer composite-of-composites holding WHYPE + all 4 house baskets',
+    tag: 'Nested',
+  },
+  {
+    address: '0x545cdede2d7793a88a9d0f2818c01398aa1dfbff',
+    label: 'Montra Treasury',
+    shortDesc: 'Creator & holder of COMPUTE, ELON, MEGACAP, and BEDROCK',
+    tag: 'Creator',
+  },
+  {
+    address: '0xea520d0b68265fc56148725837e2c63477f35744',
+    label: 'Top House Holder',
+    shortDesc: '~$690 across all 4 deep-pooled Montra baskets',
+    tag: 'Whale',
+  },
+  {
+    address: '0x62d69839565726f9bdb1c3822bf95e3a0765da26',
+    label: 'Rewards Maker (SACK)',
+    shortDesc: 'Holds & created SACK with accrued WHYPE + KNTQ rewards inside',
+    tag: 'Yield',
+  },
+];
+
+export function isValidAddress(value: string): value is Address {
+  return isAddress(value.trim());
+}
 
 export const compositeAbi = parseAbi([
   'function assets() view returns (address[])',
@@ -331,6 +364,49 @@ export async function sendRedeemTx(
     abi: compositeAbi,
     functionName: 'redeem',
     args: [shares, to, skipMask, minOut],
+    account,
+    chain: elysiumChain,
+  });
+}
+
+export function encodeCreateCompositeCalldata(
+  name: string,
+  symbol: string,
+  assets: Address[],
+  units: bigint[],
+  claimMask: bigint,
+): `0x${string}` {
+  return encodeFunctionData({
+    abi: factoryAbi,
+    functionName: 'create',
+    args: [name, symbol, assets, units, claimMask],
+  });
+}
+
+export async function sendCreateCompositeTx(
+  factoryAddress: Address,
+  name: string,
+  symbol: string,
+  assets: Address[],
+  units: bigint[],
+  claimMask: bigint,
+  account: Address,
+): Promise<`0x${string}`> {
+  const provider = getEthereumProvider();
+  if (!provider) throw new Error('No browser wallet detected.');
+  await ensureElysiumNetwork();
+
+  const walletClient = createWalletClient({
+    account,
+    chain: elysiumChain,
+    transport: custom(provider),
+  });
+
+  return walletClient.writeContract({
+    address: factoryAddress,
+    abi: factoryAbi,
+    functionName: 'create',
+    args: [name, symbol, assets, units, claimMask],
     account,
     chain: elysiumChain,
   });

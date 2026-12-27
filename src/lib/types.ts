@@ -245,6 +245,7 @@ export type AuditSeverity = 'verified' | 'info' | 'warn' | 'high';
 export interface AuditFlag {
   code:
     | 'verified'
+    | 'nested'
     | 'harvestable'
     | 'stranded'
     | 'name_flagged'
@@ -263,6 +264,7 @@ export interface CompositeAudit {
   grade: HealthGrade;
   flags: AuditFlag[];
   hasDeepPool: boolean;
+  isNested: boolean;
   depthHypeNum: number;
   spreadBps: number | null;
   hcSpreadBps: number | null;
@@ -315,3 +317,114 @@ export interface OnChainCompositeState {
   userBalance: bigint | null;
   blockNumber: number;
 }
+
+// --- v2 Types: Catalog Assets, Wallet Look-Through, Recursion, Collateral, Alerts, Routing ---
+
+export interface CatalogAsset {
+  address: Address;
+  symbol: string;
+  name: string | null;
+  decimals: number;
+  kind: string;
+  usd: number | null;
+  usdBasis: string | null;
+  usdAt: number | null;
+  trusted: boolean;
+  rewardAsset: Address | null;
+  launch: boolean;
+  route: { hops: RouteHop[] } | null;
+  imageUrl: string | null;
+  blocked: string | null;
+}
+
+export interface AssetsResponse {
+  assets: CatalogAsset[];
+}
+
+export interface WalletHeldItem {
+  composite: CompositeSummary;
+  balance: string;
+  usd: number | null;
+}
+
+export interface WalletCompositesResponse {
+  held: WalletHeldItem[];
+  created: CompositeSummary[];
+}
+
+export interface LeafExposure {
+  address: Address;
+  symbol: string;
+  kind: string;
+  weightBps: number;
+  usd: number | null;
+  sources: Array<{
+    symbol: string;
+    address: Address;
+    contributionBps: number;
+    contributionUsd: number | null;
+  }>;
+}
+
+export interface SpectrumDecomposition {
+  isNested: boolean;
+  maxDepth: number;
+  nestedLegCount: number;
+  leaves: LeafExposure[];
+  overlaps: LeafExposure[];
+}
+
+export interface PortfolioDecomposition {
+  totalUsd: number;
+  heldCount: number;
+  nestedHeldCount: number;
+  maxDepth: number;
+  strandedCount: number;
+  harvestableCount: number;
+  leaves: LeafExposure[];
+  overlaps: LeafExposure[];
+}
+
+export interface CollateralAssessment {
+  oraclePass: boolean;
+  oracleReason: string;
+  maxLtvPct: number;
+  liquidationThresholdPct: number;
+  haircutPct: number;
+  weakestLeg: {
+    symbol: string;
+    kind: string;
+    baseLtvPct: number;
+    reason: string;
+  } | null;
+  penalties: string[];
+  hasEquityIssuerRisk: boolean;
+  maxLiquidatableHype: number | null;
+}
+
+export interface SpreadAlertRule {
+  id: string;
+  target: 'any-deep' | Address;
+  symbolLabel: string;
+  thresholdBps: number;
+  createdAt: number;
+}
+
+export interface SpreadAlertEvent {
+  ruleId: string;
+  compositeAddress: Address;
+  symbol: string;
+  spreadBps: number;
+  thresholdBps: number;
+  direction: 'above' | 'below';
+}
+
+export interface WatchPreset {
+  address: Address;
+  label: string;
+  shortDesc: string;
+  tag: string;
+}
+
+export type DeskTab = 'arb' | 'portfolio' | 'audit' | 'lab';
+export type AppRoute = { view: 'landing' } | { view: 'desk'; tab: DeskTab };

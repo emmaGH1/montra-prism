@@ -1,5 +1,6 @@
 import type {
   ActivityResponse,
+  AssetsResponse,
   CompositeDetail,
   CompositesConfig,
   CompositesListResponse,
@@ -7,6 +8,7 @@ import type {
   HoldersResponse,
   SeriesRange,
   SeriesResponse,
+  WalletCompositesResponse,
 } from './types';
 
 export const MONTRA_API_BASE = 'https://api.montramarkets.xyz';
@@ -117,4 +119,19 @@ export function fetchActivity(limit = 25, force = false): Promise<ActivityRespon
 
 export function clearApiCache(): void {
   cache.clear();
+}
+
+export function fetchAssets(force = false): Promise<AssetsResponse> {
+  return getJson<AssetsResponse>('/api/composites/assets', 30_000, force);
+}
+
+export function fetchWalletComposites(
+  wallet: string,
+  force = false,
+): Promise<WalletCompositesResponse> {
+  return getJson<WalletCompositesResponse>(
+    `/api/wallets/${wallet.toLowerCase()}/composites`,
+    10_000,
+    force,
+  );
 }
