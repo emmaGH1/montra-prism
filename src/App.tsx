@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityTape } from './components/ActivityTape';
 import { ArbDesk } from './components/ArbDesk';
 import { BasketLab } from './components/BasketLab';
+import { CommandPalette } from './components/CommandPalette';
 import { CompositeDrawer } from './components/CompositeDrawer';
+import { DeskShell } from './components/DeskShell';
 import { DriftChart } from './components/DriftChart';
 import { HeroStats } from './components/HeroStats';
+import { JudgeTour } from './components/JudgeTour';
 import { LandingPage } from './components/LandingPage';
-import { Navbar } from './components/Navbar';
 import { PortfolioXRay } from './components/PortfolioXRay';
 import { SafetyAuditTable } from './components/SafetyAuditTable';
 import { WalletModal } from './components/WalletModal';
@@ -41,6 +43,8 @@ function parseHashRoute(hash: string): AppRoute {
   const clean = hash.replace(/^#/, '') || '/';
   if (clean.startsWith('/desk/portfolio')) return { view: 'desk', tab: 'portfolio' };
   if (clean.startsWith('/desk/audit')) return { view: 'desk', tab: 'audit' };
+  if (clean.startsWith('/desk/activity')) return { view: 'desk', tab: 'activity' };
+  if (clean.startsWith('/desk/collateral')) return { view: 'desk', tab: 'collateral' };
   if (clean.startsWith('/desk/lab')) return { view: 'desk', tab: 'lab' };
   if (clean.startsWith('/desk')) return { view: 'desk', tab: 'arb' };
   return { view: 'landing' };
@@ -76,6 +80,8 @@ export default function App() {
     }
   });
   const [walletModalOpen, setWalletModalOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tourStep, setTourStep] = useState<number | null>(null);
   const [walletBusy, setWalletBusy] = useState(false);
   const [walletToast, setWalletToast] = useState<string | null>(null);
 
@@ -83,6 +89,18 @@ export default function App() {
     const onHash = () => setRoute(parseHashRoute(window.location.hash));
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  // Global Cmd+K / Ctrl+K listener
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const navigate = useCallback((next: AppRoute) => {
@@ -110,6 +128,16 @@ export default function App() {
     return map;
   }, [composites]);
 
+  const { strandedCount, nestedCount } = useMemo(() => {
+    let stranded = 0;
+    let nested = 0;
+    for (const c of composites) {
+      if (c.stranded.length > 0) stranded += 1;
+      if (audits.get(c.address)?.isNested) nested += 1;
+    }
+    return { strandedCount: stranded, nestedCount: nested };
+  }, [composites, audits]);
+
   const loadAll = useCallback(async (force = false) => {
     if (force) {
       clearApiCache();
@@ -121,7 +149,7 @@ export default function App() {
       const [cfg, list, act] = await Promise.all([
         fetchConfig(force),
         fetchAllComposites(force),
-        fetchActivity(20, force),
+        fetchActivity(25, force),
       ]);
       setConfig(cfg);
       setComposites(list.composites);
@@ -180,14 +208,14 @@ export default function App() {
     };
   }, [selectedAddress]);
 
-  const handleWatchAddress = (addr: Address) => {
+  const handleWatchAddress = useCallback((addr: Address) => {
     setWatchedAddress(addr);
     try {
       localStorage.setItem('prism_watched_wallet', addr);
     } catch {
       // Ignore storage errors
     }
-  };
+  }, []);
 
   const handleClearWatch = () => {
     setWatchedAddress(null);
@@ -238,11 +266,43 @@ export default function App() {
     return byAddress.get(drawerAddress.toLowerCase()) ?? null;
   }, [drawerAddress, byAddress]);
 
-  const openXRay = (address: string, tab: 'recipe' | 'exit' | 'holders' = 'recipe') => {
+  const openXRay = useCallback((address: string, tab: 'recipe' | 'exit' | 'holders' = 'recipe') => {
     setDrawerInitialTab(tab);
     setDrawerAddress(address);
     setSelectedAddress(address);
-  };
+  }, []);
+
+  // Interactive 5-step Judge Tour orchestrator (100% live mainnet data)
+  const applyTourStep = useCallback(
+    (idx: number) => {
+      setTourStep(idx);
+      const findBySym = (sym: string) =>
+        composites.find((c) => c.symbol.toUpperCase() === sym.toUpperCase());
+
+      if (idx === 0) {
+        setDrawerAddress(null);
+        handleWatchAddress(WATCH_PRESETS[0].address); // Nested DWSR7 vault
+        navigate({ view: 'desk', tab: 'portfolio' });
+      } else if (idx === 1) {
+        setDrawerAddress(null);
+        const elon = findBySym('ELON');
+        if (elon) setSelectedAddress(elon.address);
+        navigate({ view: 'desk', tab: 'arb' });
+      } else if (idx === 2) {
+        navigate({ view: 'desk', tab: 'audit' });
+        const hypra = findBySym('HYPRATOP');
+        if (hypra) openXRay(hypra.address, 'recipe');
+      } else if (idx === 3) {
+        handleWatchAddress(WATCH_PRESETS[2].address); // Top House Holder (~67 BEDROCK)
+        const bedrock = findBySym('BEDROCK');
+        if (bedrock) openXRay(bedrock.address, 'exit');
+      } else if (idx === 4) {
+        setDrawerAddress(null);
+        navigate({ view: 'desk', tab: 'lab' });
+      }
+    },
+    [composites, handleWatchAddress, navigate, openXRay],
+  );
 
   const handleTryDemoWallet = (wallet: Address) => {
     handleWatchAddress(wallet);
@@ -266,146 +326,128 @@ export default function App() {
           totals={totals}
           factoryState={factoryState}
           onEnterDesk={(tab = 'arb') => navigate({ view: 'desk', tab })}
+          onStartTour={() => applyTourStep(0)}
           onTryDemoWallet={handleTryDemoWallet}
           onInspectComposite={handleInspectFromLanding}
         />
       ) : (
-        <>
-          <Navbar
-            activeTab={deskTab}
-            onSelectTab={(tab) => navigate({ view: 'desk', tab })}
-            onGoHome={() => navigate({ view: 'landing' })}
-            blockNumber={factoryState?.blockNumber ?? config?.head ?? null}
-            refreshing={refreshing}
-            onRefresh={() => void loadAll(true)}
-            connectedAddress={connectedAddress}
-            connectedChainId={connectedChainId}
-            watchedAddress={watchedAddress}
-            onOpenWalletModal={() => setWalletModalOpen(true)}
-          />
+        <DeskShell
+          activeTab={deskTab}
+          onSelectTab={(tab) => navigate({ view: 'desk', tab })}
+          onGoHome={() => navigate({ view: 'landing' })}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenWalletModal={() => setWalletModalOpen(true)}
+          onStartTour={() => applyTourStep(0)}
+          blockNumber={factoryState?.blockNumber ?? config?.head ?? null}
+          rpcLatencyMs={factoryState?.latencyMs ?? null}
+          refreshing={refreshing}
+          onRefresh={() => void loadAll(true)}
+          connectedAddress={connectedAddress}
+          connectedChainId={connectedChainId}
+          watchedAddress={watchedAddress}
+          strandedCount={strandedCount}
+          nestedCount={nestedCount}
+        >
+          {error && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 px-4 py-3 text-xs text-[#f0958f]">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => void loadAll(true)}
+                className="cursor-pointer rounded-full border border-[var(--bad)]/40 px-3 py-1 text-[11px] hover:bg-[var(--bad)]/15"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
-          <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            {error && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 px-4 py-3 text-xs text-[#f0958f]">
-                <span>{error}</span>
-                <button
-                  type="button"
-                  onClick={() => void loadAll(true)}
-                  className="cursor-pointer rounded-full border border-[var(--bad)]/40 px-3 py-1 text-[11px] hover:bg-[var(--bad)]/15"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {loading ? (
-              <div className="space-y-4 py-12">
-                <div className="h-44 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
-                <div className="h-80 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
-              </div>
-            ) : deskTab === 'arb' ? (
-              <>
-                <HeroStats
-                  totals={totals}
-                  composites={composites}
-                  audits={audits}
-                  factoryState={factoryState}
-                  factoryError={factoryError}
-                  onSelectComposite={(addr) => openXRay(addr, 'recipe')}
-                />
-                <ArbDesk
-                  composites={composites}
-                  audits={audits}
-                  selectedAddress={selectedAddress}
-                  selectedDetail={selectedDetail}
-                  detailLoading={detailLoading}
-                  onSelectComposite={setSelectedAddress}
-                  onOpenXRay={(addr) => openXRay(addr, 'recipe')}
-                />
-                <DriftChart composite={activeComposite} />
-              </>
-            ) : deskTab === 'portfolio' ? (
-              <PortfolioXRay
-                activeAddress={activeWalletAddress ?? WATCH_PRESETS[0].address}
-                isWatchMode={isWatchMode || !connectedAddress}
-                byAddress={byAddress}
+          {loading ? (
+            <div className="space-y-4 py-10">
+              <div className="h-32 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
+              <div className="h-80 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
+            </div>
+          ) : deskTab === 'arb' ? (
+            <>
+              <HeroStats
+                totals={totals}
+                composites={composites}
                 audits={audits}
-                onSelectWallet={handleWatchAddress}
-                onSimulateExit={(addr) => openXRay(addr, 'exit')}
+                factoryState={factoryState}
+                factoryError={factoryError}
+                onSelectComposite={(addr) => openXRay(addr, 'recipe')}
+              />
+              <ArbDesk
+                composites={composites}
+                audits={audits}
+                selectedAddress={selectedAddress}
+                selectedDetail={selectedDetail}
+                detailLoading={detailLoading}
+                onSelectComposite={setSelectedAddress}
                 onOpenXRay={(addr) => openXRay(addr, 'recipe')}
               />
-            ) : deskTab === 'audit' ? (
-              <div className="pt-8">
-                <SafetyAuditTable
-                  composites={composites}
-                  audits={audits}
-                  onOpenXRay={(addr) => openXRay(addr, 'recipe')}
-                />
-                <ActivityTape
-                  items={activity}
-                  onOpenXRay={(addr) => openXRay(addr, 'recipe')}
-                />
-              </div>
-            ) : (
-              <BasketLab
-                composites={composites}
-                byAddress={byAddress}
-                factoryAddress={factoryState?.factoryAddress ?? ADDRESSES.compositeFactory}
-                walletAddress={connectedAddress}
-                onConnectWallet={() => setWalletModalOpen(true)}
+              <DriftChart composite={activeComposite} />
+            </>
+          ) : deskTab === 'activity' ? (
+            <div className="pt-8">
+              <ActivityTape
+                items={activity}
+                onOpenXRay={(addr) => openXRay(addr, 'recipe')}
               />
-            )}
-          </main>
-
-          <footer className="border-t border-[var(--line)] bg-[var(--bg-1)]/60">
-            <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-8 text-xs text-[var(--fg-3)] sm:flex-row sm:items-center sm:px-6 lg:px-8">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <button
-                  type="button"
-                  onClick={() => navigate({ view: 'landing' })}
-                  className="cursor-pointer font-display text-base text-[var(--silver)] hover:text-white"
-                >
-                  prism
-                </button>
-                <span>Open-source companion for Montra Composites on Elysium (99901)</span>
-                <span>·</span>
-                <span>API is for display; critical checks read directly from RPC</span>
-              </div>
-              <div className="flex items-center gap-4">
-                <a
-                  href="https://github.com/emmaGH1/montra-prism"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--silver)]"
-                >
-                  GitHub
-                </a>
-                <a
-                  href="https://composites.montramarkets.xyz/docs"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--silver)]"
-                >
-                  Composites Docs
-                </a>
-                <a
-                  href="https://montramarkets.xyz/holidays"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-[var(--silver)]"
-                >
-                  Montra Holidays
-                </a>
-              </div>
             </div>
-          </footer>
-        </>
+          ) : deskTab === 'portfolio' ? (
+            <PortfolioXRay
+              activeAddress={activeWalletAddress ?? WATCH_PRESETS[0].address}
+              isWatchMode={isWatchMode || !connectedAddress}
+              byAddress={byAddress}
+              audits={audits}
+              onSelectWallet={handleWatchAddress}
+              onSimulateExit={(addr) => openXRay(addr, 'exit')}
+              onOpenXRay={(addr) => openXRay(addr, 'recipe')}
+            />
+          ) : deskTab === 'audit' ? (
+            <div className="pt-8">
+              <SafetyAuditTable
+                composites={composites}
+                audits={audits}
+                onOpenXRay={(addr) => openXRay(addr, 'recipe')}
+              />
+            </div>
+          ) : (
+            <BasketLab
+              composites={composites}
+              byAddress={byAddress}
+              factoryAddress={factoryState?.factoryAddress ?? ADDRESSES.compositeFactory}
+              walletAddress={connectedAddress}
+              initialMode={deskTab === 'collateral' ? 'collateral' : 'designer'}
+              onModeChange={(mode) =>
+                navigate({ view: 'desk', tab: mode === 'collateral' ? 'collateral' : 'lab' })
+              }
+              onConnectWallet={() => setWalletModalOpen(true)}
+            />
+          )}
+        </DeskShell>
       )}
 
       {walletToast && (
         <div className="fixed top-20 right-4 z-50 max-w-sm rounded-xl border border-[var(--warn)]/40 bg-[var(--bg-2)] px-4 py-3 text-xs text-[var(--warn)] shadow-xl">
           {walletToast}
         </div>
+      )}
+
+      {paletteOpen && (
+        <CommandPalette
+          composites={composites}
+          audits={audits}
+          onNavigateDesk={(tab) => navigate({ view: 'desk', tab })}
+          onGoHome={() => navigate({ view: 'landing' })}
+          onOpenComposite={(addr) => {
+            if (route.view === 'landing') navigate({ view: 'desk', tab: 'audit' });
+            openXRay(addr, 'recipe');
+          }}
+          onWatchWallet={handleWatchAddress}
+          onStartTour={() => applyTourStep(0)}
+          onClose={() => setPaletteOpen(false)}
+        />
       )}
 
       {walletModalOpen && (
@@ -440,6 +482,14 @@ export default function App() {
           onConnectWallet={() => setWalletModalOpen(true)}
           onClose={() => setDrawerAddress(null)}
           onSelectComposite={(addr) => openXRay(addr, 'recipe')}
+        />
+      )}
+
+      {tourStep !== null && (
+        <JudgeTour
+          stepIndex={tourStep}
+          onStepChange={applyTourStep}
+          onClose={() => setTourStep(null)}
         />
       )}
     </div>
