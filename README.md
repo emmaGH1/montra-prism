@@ -10,7 +10,7 @@ A **Montra Composite** is a single immutable ERC-20 token backed by a fixed bask
 | **Live Web App** | [https://emmagh1.github.io/montra-prism/](https://emmagh1.github.io/montra-prism/) |
 | **Interactive Walkthrough** | Click **`Guided Walkthrough`** on the homepage (5 live mainnet scenarios, no setup) |
 | **Wallet Required?** | **No.** Full Watch-Any-Wallet mode with 4 live Elysium mainnet presets |
-| **Infrastructure** | Static React 19 + TypeScript + `viem` — zero backend, zero API keys |
+| **Infrastructure** | Static React 19 + TypeScript + `viem` + shadcn/ui (Radix UI + Tailwind v4) — zero backend, zero API keys |
 | **On-Chain Verification** | Reads `Registry.get`, `isComposite`, `claimMask`, `totalSupply`, `balanceOf`, and `previewRedeem` live via Elysium RPC |
 | **Transactions** | `harvest()`, unpausable `skipMask` `redeem()`, `CompositeFactory.create()`, plus copyable calldata & Foundry `cast send` |
 
@@ -86,7 +86,7 @@ Each of the behaviors below was verified directly against live Elysium (`99901`)
 
 ## Workspaces
 
-Hash-routed (`#/...`) for zero-404 static hosting on GitHub Pages, wrapped in a persistent left sidebar rail (with mobile slide-over drawer), sticky breadcrumb/telemetry header, and global `⌘K` spotlight search:
+Hash-routed (`#/...`) for zero-404 static hosting on GitHub Pages, wrapped in a persistent left sidebar rail (with mobile slide-over drawer), shadcn/ui (Radix UI + CVA) primitives, Geist / Geist Mono typography, and global `⌘K` spotlight search:
 
 | Route | Workspace | Purpose |
 | :--- | :--- | :--- |
@@ -157,17 +157,32 @@ npm run build     # production build (GitHub Actions sets base='/montra-prism/')
 ```text
 src/
 ├── components/
+│   ├── ui/                   # shadcn/ui primitives (Radix UI + CVA + Tailwind v4)
+│   │   ├── badge.tsx
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   ├── checkbox.tsx
+│   │   ├── dialog.tsx        # Dialog & right-aligned SheetContent drawer
+│   │   ├── input.tsx
+│   │   ├── label.tsx
+│   │   ├── select.tsx
+│   │   ├── separator.tsx
+│   │   ├── slider.tsx
+│   │   ├── switch.tsx
+│   │   ├── table.tsx
+│   │   ├── tabs.tsx
+│   │   └── tooltip.tsx
 │   ├── ActivityTape.tsx      # Dedicated live on-chain event stream
 │   ├── ArbDesk.tsx           # Pool selector, executable arb calculator & spread alerts
 │   ├── BasketLab.tsx         # Recipe studio (claimMask & MIN_UNITS guard) & Collateral Valuer
 │   ├── CommandPalette.tsx    # Global ⌘K spotlight search across views, legs, baskets & wallets
 │   ├── CompositeDrawer.tsx   # On-chain X-Ray, nested expansion, harvest() & skipMask exit
-│   ├── DeskShell.tsx         # Persistent sidebar rail, mobile drawer & live block header
+│   ├── DeskShell.tsx         # Persistent sidebar rail, mobile drawer & breadcrumb header
 │   ├── DriftChart.tsx        # Zero-dependency SVG NAV-vs-Pool, Spread & USD chart
-│   ├── HeroStats.tsx         # Flush hairline KPI grid with live factory RPC verification
-│   ├── Icons.tsx             # Verified badge, sparkline, grade/flag pills, composition bar
+│   ├── HeroStats.tsx         # Hairline KPI grid with live factory RPC verification
+│   ├── Icons.tsx             # Verified badge, sparkline, grade/flag badges, composition bar
 │   ├── JudgeTour.tsx         # Floating 5-step interactive Guided Walkthrough dock
-│   ├── LandingPage.tsx       # Editorial landing page & live optical prism refraction panel
+│   ├── LandingPage.tsx       # Product overview page & live optical prism refraction panel
 │   ├── PortfolioXRay.tsx     # Walletless dust-free recursive portfolio look-through X-Ray
 │   ├── SafetyAuditTable.tsx  # Searchable, filterable (incl. Nested) composite auditor
 │   └── WalletModal.tsx       # Watch-Any-Wallet presets + EIP-1193 browser wallet connect
@@ -176,10 +191,11 @@ src/
 │   ├── api.ts                # Typed Montra API client with TTL caching & pagination
 │   ├── elysium.ts            # Chain 99901, latency-measured viem RPC reads & calldata helpers
 │   ├── format.ts             # Safe BigInt/wei, USD, HYPE, bps, route-hop & fee formatters
-│   └── types.ts              # Strict TypeScript interfaces for API, analytics & routing
+│   ├── types.ts              # Strict TypeScript interfaces for API, analytics & routing
+│   └── utils.ts              # shadcn/ui cn() class-merging helper
 ├── App.tsx                   # 7-route hash router, ⌘K listener, walkthrough & modal state
-├── index.css                 # Montra-inspired obsidian/silver design tokens
-└── main.tsx
+├── index.css                 # shadcn/ui zinc dark tokens & Geist / Geist Mono setup
+└── main.tsx                  # Root entrypoint with TooltipProvider
 ```
 
 ---
