@@ -143,6 +143,7 @@ export async function resolveFactoryFromRegistry(): Promise<{
 }
 
 export async function verifyFactoryOnChain(): Promise<OnChainFactoryState> {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const [{ address: factoryAddress, resolved }, blockNumber] = await Promise.all([
     resolveFactoryFromRegistry(),
     publicClient.getBlockNumber(),
@@ -160,6 +161,7 @@ export async function verifyFactoryOnChain(): Promise<OnChainFactoryState> {
       functionName: 'implementation',
     }),
   ]);
+  const elapsed = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
 
   return {
     factoryAddress,
@@ -167,6 +169,7 @@ export async function verifyFactoryOnChain(): Promise<OnChainFactoryState> {
     count: Number(count),
     implementation,
     blockNumber: Number(blockNumber),
+    latencyMs: elapsed,
   };
 }
 

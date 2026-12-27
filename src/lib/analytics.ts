@@ -536,8 +536,24 @@ export function decomposeWalletPortfolio(
   };
 }
 
+export function minUnitsUsdFloor(decimals: number, usdPrice: number | null): number {
+  if (!usdPrice || !Number.isFinite(usdPrice) || usdPrice <= 0) return 0;
+  return (1_000_000 / Math.pow(10, decimals)) * usdPrice;
+}
+
 function classifyLegLtv(symbol: string, kind: string): { baseLtvPct: number; reason: string; isEquity: boolean } {
   const sym = symbol.toUpperCase();
+  // Detect leveraged ETP/synth tokens BEFORE generic quote/equity checks
+  if (sym.startsWith('XYZ:') || /3[LS]$/.test(sym) || /5[LS]$/.test(sym)) {
+    return {
+      baseLtvPct: 25,
+      reason: '3× leveraged asset — high volatility decay risk',
+      isEquity: true,
+    };
+  }
+  if (sym === 'UBTC' || sym === 'WBTC') {
+    return { baseLtvPct: 75, reason: 'Wrapped BTC quote asset', isEquity: false };
+  }
   if (kind === 'wrapped' || sym === 'WHYPE' || sym === 'KHYPE' || sym === 'USDC') {
     return { baseLtvPct: 80, reason: 'Deep native / stable quote asset', isEquity: false };
   }

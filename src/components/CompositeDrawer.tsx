@@ -26,6 +26,8 @@ import {
   explorerTxUrl,
   formatFeeTier,
   formatHype,
+  formatPct,
+  formatRouteHop,
   formatTokenAmount,
   formatUsd,
   maskToBinary,
@@ -470,13 +472,28 @@ export function CompositeDrawer({
             <div className="space-y-6">
               {/* Passive weight drift chart bar */}
               <div>
-                <div className="mb-2 flex items-center justify-between text-xs">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-[var(--silver)]">
                     Current Composition ({recipeSorted.length} fixed legs)
                   </span>
-                  <span className="font-mono-tab text-[var(--fg-3)]">
-                    NAV {formatUsd(summary.value.usd)} · {formatHype(Number(summary.value.hype ?? 0))}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-3 font-mono-tab text-[11px] text-[var(--fg-3)]">
+                    {summary.launchUsd !== null && summary.launchUsd > 0 && (
+                      <span>
+                        Launch {formatUsd(summary.launchUsd)} →{' '}
+                        <span className="text-[var(--silver)]">{formatUsd(summary.value.usd)}</span>
+                        {summary.change30dPct !== null && (
+                          <span
+                            className={`ml-1 ${
+                              summary.change30dPct >= 0 ? 'text-[var(--good)]' : 'text-[var(--bad)]'
+                            }`}
+                          >
+                            ({formatPct(summary.change30dPct)})
+                          </span>
+                        )}
+                      </span>
+                    )}
+                    <span>{formatHype(Number(summary.value.hype ?? 0))}</span>
+                  </div>
                 </div>
                 <CompositionBar legs={recipeSorted} height={8} />
               </div>
@@ -551,7 +568,9 @@ export function CompositeDrawer({
                     <thead>
                       <tr className="border-b border-[var(--line)] bg-[var(--bg-2)]/60 text-[10px] font-medium uppercase tracking-wider text-[var(--fg-3)]">
                         <th className="px-3.5 py-2.5"># · Asset</th>
-                        <th className="px-3.5 py-2.5 text-right">Weight (vs Birth)</th>
+                        <th className="px-3.5 py-2.5 text-right" title="Compares current weights against birth token amounts valued at current prices (shows reward/balance accrual shift)">
+                          Weight (Reward Shift)
+                        </th>
                         <th className="px-3.5 py-2.5 text-right">Per Share</th>
                         <th className="px-3.5 py-2.5">Zap Route</th>
                         <th className="px-3.5 py-2.5">Rewards</th>
@@ -596,8 +615,8 @@ export function CompositeDrawer({
                                 }`}
                               >
                                 {driftBps === 0
-                                  ? 'no drift'
-                                  : `${driftBps > 0 ? '+' : ''}${(driftBps / 100).toFixed(2)}%`}
+                                  ? 'base recipe'
+                                  : `${driftBps > 0 ? '+' : ''}${(driftBps / 100).toFixed(2)}% bal`}
                               </p>
                             </td>
                             <td className="px-3.5 py-2.5 text-right font-mono-tab">
@@ -615,8 +634,7 @@ export function CompositeDrawer({
                                 <span className="text-[var(--warn)]">In-kind only</span>
                               ) : (
                                 <span className="font-mono-tab text-[10px]">
-                                  {hops.length} hop{hops.length > 1 ? 's' : ''} (
-                                  {hops.map((h) => formatFeeTier(h.fee)).join(' → ')})
+                                  {hops.map((h) => formatRouteHop(h)).join(' → ')}
                                 </span>
                               )}
                             </td>

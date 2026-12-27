@@ -306,6 +306,7 @@ export interface OnChainFactoryState {
   count: number;
   implementation: Address;
   blockNumber: number;
+  latencyMs?: number;
 }
 
 export interface OnChainCompositeState {
@@ -426,5 +427,5 @@ export interface WatchPreset {
   tag: string;
 }
 
-export type DeskTab = 'arb' | 'portfolio' | 'audit' | 'lab';
+export type DeskTab = 'arb' | 'portfolio' | 'audit' | 'activity' | 'lab' | 'collateral';
 export type AppRoute = { view: 'landing' } | { view: 'desk'; tab: DeskTab };

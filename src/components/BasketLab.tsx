@@ -12,7 +12,11 @@ import {
   Terminal,
   Trash2,
 } from 'lucide-react';
-import { assessCollateral, decomposeCompositeRecursive } from '../lib/analytics';
+import {
+  assessCollateral,
+  decomposeCompositeRecursive,
+  minUnitsUsdFloor,
+} from '../lib/analytics';
 import { fetchAssets, fetchCompositeDetail } from '../lib/api';
 import {
   ADDRESSES,
@@ -55,6 +59,8 @@ interface BasketLabProps {
   byAddress: Map<string, CompositeSummary>;
   factoryAddress: Address;
   walletAddress: Address | null;
+  initialMode?: LabTab;
+  onModeChange?: (mode: LabTab) => void;
   onConnectWallet: () => void;
 }
 
@@ -79,9 +85,18 @@ export function BasketLab({
   byAddress,
   factoryAddress,
   walletAddress,
+  initialMode = 'designer',
+  onModeChange,
   onConnectWallet,
 }: BasketLabProps) {
-  const [tab, setTab] = useState<LabTab>('designer');
+  const [tab, setTab] = useState<LabTab>(initialMode);
+  useEffect(() => {
+    setTab(initialMode);
+  }, [initialMode]);
+  const switchTab = (next: LabTab) => {
+    setTab(next);
+    onModeChange?.(next);
+  };
   const [catalog, setCatalog] = useState<CatalogAsset[]>([]);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
@@ -190,11 +205,18 @@ export function BasketLab({
     }> = [];
     const unroutableLegs: string[] = [];
     const units: bigint[] = [];
+    const belowMinLegs: Array<{
+      symbol: string;
+      minLegUsd: number;
+      currentLegUsd: number;
+      requiredTotalSeedUsd: number;
+    }> = [];
     let belowMinFloor = false;
 
     for (let i = 0; i < sorted.length; i += 1) {
       const leg = sorted[i];
-      const legUsd = (targetUsd * Math.max(0, leg.pct)) / totalPct;
+      const legFraction = Math.max(0, leg.pct) / totalPct;
+      const legUsd = targetUsd * legFraction;
       const rawUnitsNum = leg.usd && leg.usd > 0 ? legUsd / leg.usd : 0;
       let u = 0n;
       try {
@@ -202,7 +224,18 @@ export function BasketLab({
       } catch {
         u = 0n;
       }
-      if (u < MIN_UNITS) belowMinFloor = true;
+      if (u < MIN_UNITS) {
+        belowMinFloor = true;
+        const minLegUsd = minUnitsUsdFloor(leg.decimals, leg.usd);
+        const requiredTotalSeedUsd =
+          legFraction > 0 && minLegUsd > 0 ? Math.ceil((minLegUsd / legFraction) * 1.02) : 0;
+        belowMinLegs.push({
+          symbol: leg.symbol,
+          minLegUsd,
+          currentLegUsd: legUsd,
+          requiredTotalSeedUsd,
+        });
+      }
       units.push(u);
 
       if (!leg.hasRoute) unroutableLegs.push(leg.symbol);
@@ -290,6 +323,11 @@ export function BasketLab({
 
     const castCmd = `cast send ${factoryAddress} "create(string,string,address[],uint256[],uint256)" "${name.trim() || 'Draft'}" "${symbol.trim() || 'DRAFT'}" "[${sorted.map((l) => l.address).join(',')}]" "[${units.map(String).join(',')}]" ${claimMask.toString()} --rpc-url ${ELYSIUM_RPC} --private-key $PK`;
 
+    const recommendedSeedUsd = belowMinLegs.reduce(
+      (max, item) => Math.max(max, item.requiredTotalSeedUsd),
+      0,
+    );
+
     return {
       sorted,
       totalPct,
@@ -300,6 +338,8 @@ export function BasketLab({
       zapRoutable,
       hasNested,
       belowMinFloor,
+      belowMinLegs,
+      recommendedSeedUsd,
       leafPreview,
       calldata,
       castCmd,
@@ -462,7 +502,7 @@ export function BasketLab({
         <div className="inline-flex rounded-full border border-[var(--line)] bg-[var(--bg-1)] p-1">
           <button
             type="button"
-            onClick={() => setTab('designer')}
+            onClick={() => switchTab('designer')}
             className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
               tab === 'designer'
                 ? 'bg-[var(--bg-3)] text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
@@ -473,7 +513,7 @@ export function BasketLab({
           </button>
           <button
             type="button"
-            onClick={() => setTab('collateral')}
+            onClick={() => switchTab('collateral')}
             className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition ${
               tab === 'collateral'
                 ? 'bg-[var(--bg-3)] text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
@@ -752,11 +792,32 @@ export function BasketLab({
 
                 {/* MIN_UNITS floor */}
                 {sortedAnalysis.belowMinFloor && (
-                  <div className="flex items-start gap-2 rounded-xl border border-[var(--bad)]/35 bg-[var(--bad)]/10 px-3.5 py-2.5 text-[#f0958f]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>
-                      One or more legs fall below <code className="font-mono-tab">MIN_UNITS (1,000,000)</code>. Raise Seed Value or leg weight.
-                    </span>
+                  <div className="rounded-xl border border-[var(--bad)]/35 bg-[var(--bad)]/10 p-3 text-[#f0958f]">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <p className="font-medium">
+                          Below <code className="font-mono-tab">MIN_UNITS (1,000,000)</code> floor
+                        </p>
+                        {sortedAnalysis.belowMinLegs.map((item) => (
+                          <p key={item.symbol} className="text-[11px] leading-snug">
+                            <strong>{item.symbol}</strong> needs at least{' '}
+                            <span className="font-mono-tab">{formatUsd(item.minLegUsd)}</span>{' '}
+                            in this leg (currently{' '}
+                            <span className="font-mono-tab">{formatUsd(item.currentLegUsd)}</span>).
+                          </p>
+                        ))}
+                        {sortedAnalysis.recommendedSeedUsd > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setTargetUsd(sortedAnalysis.recommendedSeedUsd)}
+                            className="mt-1 cursor-pointer rounded-full border border-[#f0958f]/50 bg-[#e06c65]/20 px-2.5 py-1 font-mono-tab text-[10px] font-medium text-white hover:bg-[#e06c65]/35"
+                          >
+                            Raise Seed to ${sortedAnalysis.recommendedSeedUsd.toLocaleString('en-US')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

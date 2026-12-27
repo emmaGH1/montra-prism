@@ -1,4 +1,5 @@
 import { formatUnits } from 'viem';
+import type { RouteHop } from './types';
 
 export function safeNum(value: string | number | null | undefined, fallback = 0): number {
   if (value === null || value === undefined || value === '') return fallback;
@@ -109,6 +110,18 @@ export function formatFeeTier(fee: number): string {
   if (fee === 8388608) return 'Dynamic (~1.00% est.)';
   const pct = fee / 10_000;
   return `${pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(pct < 0.1 ? 3 : 2)}%`;
+}
+
+export function formatRouteHop(hop: RouteHop): string {
+  if (hop.kind === 'wrap') return 'wrap';
+  if (hop.kind === 'outside') return hop.venue ? hop.venue : 'v3/outside';
+  if (hop.fee === 8388608) {
+    return hop.kind === 'launch' ? 'launch dyn' : 'dyn ~1%';
+  }
+  const pct = hop.fee / 10_000;
+  const pctStr = `${pct % 1 === 0 ? pct.toFixed(2) : pct.toFixed(pct < 0.1 ? 3 : 2)}%`;
+  if (hop.kind === 'hookless') return `v4 ${pctStr}`;
+  return `${hop.kind} ${pctStr}`;
 }
 
 export function explorerAddressUrl(address: string): string {
