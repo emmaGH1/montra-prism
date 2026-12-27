@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import type { AuditFlag, HealthGrade } from '../lib/types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 
 export function VerifiedBadge({ className = '' }: { className?: string }) {
   return (
     <span
       title="Created by Montra"
-      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${className}`}
-      style={{
-        background: 'linear-gradient(145deg, var(--badge-hi) 0%, var(--badge-mid) 45%, var(--badge-lo) 100%)',
-        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.45), 0 0 0 1px rgba(0,0,0,0.4)',
-      }}
+      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white ${className}`}
     >
-      <Check className="h-2.5 w-2.5 stroke-[3] text-white" />
+      <Check className="h-2.5 w-2.5 stroke-[3]" />
     </span>
   );
 }
@@ -35,7 +33,7 @@ export function Sparkline({
   if (clean.length < 2) {
     return (
       <div
-        className="flex items-center justify-center text-[10px] text-[var(--fg-3)]"
+        className="flex items-center justify-center text-[10px] text-muted-foreground"
         style={{ width, height }}
       >
         —
@@ -56,7 +54,7 @@ export function Sparkline({
   });
 
   const isUp = positive ?? clean[clean.length - 1].v >= clean[0].v;
-  const stroke = isUp ? '#5ec28f' : '#e06c65';
+  const stroke = isUp ? '#34d399' : '#f87171';
   const last = pts[pts.length - 1].split(',');
 
   return (
@@ -76,35 +74,30 @@ export function Sparkline({
 }
 
 export function GradePill({ grade }: { grade: HealthGrade }) {
-  const styles: Record<HealthGrade, string> = {
-    A: 'border-[#5ec28f]/35 bg-[#5ec28f]/10 text-[#86dbb0]',
-    B: 'border-[var(--line-2)] bg-[var(--bg-3)] text-[var(--silver)]',
-    C: 'border-[#e3c07b]/35 bg-[#e3c07b]/10 text-[#edd096]',
-    Caution: 'border-[#e06c65]/40 bg-[#e06c65]/12 text-[#f0958f]',
+  const variantMap: Record<HealthGrade, 'success' | 'secondary' | 'warning' | 'destructive'> = {
+    A: 'success',
+    B: 'secondary',
+    C: 'warning',
+    Caution: 'destructive',
   };
   return (
-    <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono-tab text-[10px] font-medium tracking-wide ${styles[grade]}`}
-    >
-      {grade === 'Caution' ? 'CAUTION' : `GRADE ${grade}`}
-    </span>
+    <Badge variant={variantMap[grade]} className="font-mono-tab text-[11px]">
+      {grade === 'Caution' ? 'Caution' : `Grade ${grade}`}
+    </Badge>
   );
 }
 
 export function FlagPill({ flag }: { flag: AuditFlag }) {
-  const styles = {
-    verified: 'border-[#5f8ff0]/35 bg-[#5f8ff0]/10 text-[#a9c4ff]',
-    info: 'border-[#e9b64a]/30 bg-[#e9b64a]/10 text-[#ffd27a]',
-    warn: 'border-[#e3c07b]/30 bg-[#e3c07b]/8 text-[#e3c07b]',
-    high: 'border-[#e06c65]/40 bg-[#e06c65]/12 text-[#f0958f]',
+  const variantMap = {
+    verified: 'info',
+    info: 'warning',
+    warn: 'warning',
+    high: 'destructive',
   } as const;
   return (
-    <span
-      title={flag.description}
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none ${styles[flag.severity]}`}
-    >
+    <Badge variant={variantMap[flag.severity]} title={flag.description} className="text-[11px]">
       {flag.label}
-    </span>
+    </Badge>
   );
 }
 
@@ -131,31 +124,32 @@ export function CopyButton({
   };
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="xs"
       onClick={handleCopy}
-      className={`inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--line-2)] bg-[var(--bg-2)] px-2 py-1 text-[11px] text-[var(--fg-2)] transition hover:border-[var(--silver)]/40 hover:text-[var(--fg)] ${className}`}
+      className={className}
     >
-      {copied ? <Check className="h-3 w-3 text-[var(--good)]" /> : <Copy className="h-3 w-3" />}
+      {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
       <span>{copied ? 'Copied' : label}</span>
-    </button>
+    </Button>
   );
 }
 
 const LEG_PALETTE = [
-  '#e4e6ea',
-  '#5f8ff0',
-  '#e9b64a',
-  '#5ec28f',
-  '#a9c4ff',
-  '#9ca3af',
-  '#c8a45d',
-  '#7c8ea6',
+  '#fafafa',
+  '#60a5fa',
+  '#fbbf24',
+  '#34d399',
+  '#93c5fd',
+  '#a1a1aa',
+  '#d97706',
+  '#71717a',
 ];
 
 export function CompositionBar({
   legs,
-  height = 4,
+  height = 5,
 }: {
   legs: Array<{ symbol: string; weightBps: number }>;
   height?: number;
@@ -163,7 +157,7 @@ export function CompositionBar({
   const total = legs.reduce((acc, l) => acc + Math.max(0, l.weightBps), 0) || 1;
   return (
     <div
-      className="flex w-full overflow-hidden rounded-full bg-[var(--bg-3)]"
+      className="flex w-full overflow-hidden rounded-full bg-secondary"
       style={{ height }}
     >
       {legs.map((leg, i) => {

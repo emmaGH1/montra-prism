@@ -1,6 +1,8 @@
 import { ArrowUpRight, ShieldCheck } from 'lucide-react';
 import { explorerAddressUrl, formatBps, formatUsd, shortAddress } from '../lib/format';
 import type { CompositeAudit, CompositeSummary, OnChainFactoryState } from '../lib/types';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
 
 interface HeroStatsProps {
   totals: {
@@ -42,114 +44,103 @@ export function HeroStats({
   }
 
   return (
-    <section className="pt-6 pb-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <section className="pt-6 pb-6">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono-tab text-[10px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            Markets · Live Overview
-          </p>
-          <h1 className="font-display mt-1 text-3xl tracking-tight text-[var(--fg)]">
-            Arbitrage &amp; Drift Desk
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Arbitrage &amp; Drift
           </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Compare secondary pool prices against live basket NAV and HyperCore references.
+          </p>
         </div>
-        <a
-          href="https://composites.montramarkets.xyz"
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-1)] px-3 py-1.5 text-xs text-[var(--silver)] transition hover:border-[var(--silver)]/40"
-        >
-          <span>Montra Composites</span>
-          <ArrowUpRight className="h-3 w-3" />
-        </a>
+        <Button variant="outline" size="sm" asChild>
+          <a href="https://composites.montramarkets.xyz" target="_blank" rel="noreferrer">
+            Montra Composites
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        </Button>
       </div>
 
-      {/* Institutional flush hairline KPI grid */}
-      <div className="grid grid-cols-2 divide-y divide-[var(--line)] overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-1)] sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-        <div className="p-4">
-          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-            Total Held
-          </p>
-          <p className="mt-1.5 font-mono-tab text-2xl font-medium tracking-tight text-[var(--fg)]">
-            {formatUsd(totals.heldUsd, { compact: true })}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--fg-3)]">
-            {totals.composites} deployed · {totals.holders} holders
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => bestSpread && onSelectComposite(bestSpread.composite.address)}
-          className="cursor-pointer p-4 text-left transition hover:bg-[var(--bg-2)]/70"
-        >
-          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-            Widest Deep Spread
-          </p>
-          <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="font-mono-tab text-2xl font-medium tracking-tight text-[var(--gold-2)]">
-              {bestSpread ? formatBps(bestSpread.spreadBps) : '—'}
-            </span>
-            {bestSpread && (
-              <span className="font-mono-tab text-xs text-[var(--silver)]">
-                {bestSpread.composite.symbol}
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-[11px] text-[var(--fg-3)]">
-            {bestSpread
-              ? bestSpread.spreadBps > 0
-                ? 'Mint & sell candidate'
-                : 'Buy & redeem candidate'
-              : 'Across ≥1 HYPE pools'}
-          </p>
-        </button>
-
-        <div className="p-4">
-          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-            Ecosystem Signals
-          </p>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono-tab">
-            <span className="text-xl font-medium text-[var(--bad)]">{strandedCount}</span>
-            <span className="text-[11px] text-[var(--fg-3)]">stranded</span>
-            <span className="text-xl font-medium text-[var(--gold)]">{nestedCount}</span>
-            <span className="text-[11px] text-[var(--fg-3)]">nested</span>
-          </div>
-          <p className="mt-1 text-[11px] text-[var(--fg-3)]">
-            {rewardsCount} baskets collecting yield
-          </p>
-        </div>
-
-        <div className="p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-              Factory RPC
+      <Card className="overflow-hidden">
+        <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground">Total held</p>
+            <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+              {formatUsd(totals.heldUsd, { compact: true })}
             </p>
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--good)]">
-              <ShieldCheck className="h-3 w-3" />
-              {factoryState ? 'Verified' : factoryError ? 'Offline' : 'Checking'}
-            </span>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {totals.composites} deployed · {totals.holders} holders
+            </p>
           </div>
-          <p className="mt-1.5 font-mono-tab text-2xl font-medium tracking-tight text-[var(--fg)]">
-            {factoryState ? factoryState.count : '—'}
-          </p>
-          <p className="mt-1 text-[11px] text-[var(--fg-3)]">
-            {factoryState ? (
-              <a
-                href={explorerAddressUrl(factoryState.factoryAddress)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-0.5 font-mono-tab text-[var(--silver)] hover:underline"
-              >
-                {shortAddress(factoryState.factoryAddress, 6, 4)}
-                {factoryState.latencyMs !== undefined && factoryState.latencyMs < 1500 && ` · ${factoryState.latencyMs}ms`}
-                <ArrowUpRight className="h-3 w-3" />
-              </a>
-            ) : (
-              factoryError ?? 'Querying Elysium 99901'
-            )}
-          </p>
+
+          <button
+            type="button"
+            onClick={() => bestSpread && onSelectComposite(bestSpread.composite.address)}
+            className="cursor-pointer p-4 text-left transition-colors hover:bg-secondary/50"
+          >
+            <p className="text-xs text-muted-foreground">Widest deep spread</p>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span className="font-mono-tab text-2xl font-semibold tracking-tight text-amber-400">
+                {bestSpread ? formatBps(bestSpread.spreadBps) : '—'}
+              </span>
+              {bestSpread && (
+                <span className="font-mono-tab text-xs text-muted-foreground">
+                  {bestSpread.composite.symbol}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {bestSpread
+                ? bestSpread.spreadBps > 0
+                  ? 'Mint & sell candidate'
+                  : 'Buy & redeem candidate'
+                : 'Across ≥1 HYPE pools'}
+            </p>
+          </button>
+
+          <div className="p-4">
+            <p className="text-xs text-muted-foreground">Ecosystem signals</p>
+            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono-tab">
+              <span className="text-2xl font-semibold text-red-400">{strandedCount}</span>
+              <span className="text-xs text-muted-foreground">stranded</span>
+              <span className="text-2xl font-semibold text-amber-400">{nestedCount}</span>
+              <span className="text-xs text-muted-foreground">nested</span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {rewardsCount} baskets collecting yield
+            </p>
+          </div>
+
+          <div className="p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">Factory RPC</p>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {factoryState ? 'Verified' : factoryError ? 'Offline' : 'Checking'}
+              </span>
+            </div>
+            <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+              {factoryState ? factoryState.count : '—'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {factoryState ? (
+                <a
+                  href={explorerAddressUrl(factoryState.factoryAddress)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-0.5 font-mono-tab text-foreground hover:underline"
+                >
+                  {shortAddress(factoryState.factoryAddress, 6, 4)}
+                  <ArrowUpRight className="h-3 w-3 text-muted-foreground" />
+                </a>
+              ) : (
+                factoryError ?? 'Querying Elysium 99901'
+              )}
+            </p>
+          </div>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

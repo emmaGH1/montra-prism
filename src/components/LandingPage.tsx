@@ -30,6 +30,19 @@ import type {
   OnChainFactoryState,
 } from '../lib/types';
 import { CompositionBar, FlagPill, GradePill, VerifiedBadge } from './Icons';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Card, CardContent } from './ui/card';
+import { Separator } from './ui/separator';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './ui/table';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 interface LandingPageProps {
   composites: CompositeSummary[];
@@ -48,7 +61,7 @@ interface LandingPageProps {
   onInspectComposite: (address: Address) => void;
 }
 
-const RAY_COLORS = ['#e4e6ea', '#a9c4ff', '#e9b64a', '#5ec28f', '#5f8ff0', '#cbd5e1'];
+const RAY_COLORS = ['#fafafa', '#93c5fd', '#fbbf24', '#34d399', '#60a5fa', '#a1a1aa'];
 
 interface ShowcaseSpec {
   id: string;
@@ -62,7 +75,7 @@ const SHOWCASES: ShowcaseSpec[] = [
   {
     id: 'DWSR7',
     symbol: 'DWSR7',
-    kicker: 'Nested Vault',
+    kicker: 'Nested vault',
     headline: 'Dowser’s 2-layer basket unpacked to leaf tokens',
     summary:
       'Holds WHYPE alongside all four Montra house baskets (BEDROCK, MEGACAP, COMPUTE, ELON). Prism recursively expands every layer so hidden overlaps like EQSPCX and wNVDAx are immediately visible.',
@@ -70,7 +83,7 @@ const SHOWCASES: ShowcaseSpec[] = [
   {
     id: 'ELON',
     symbol: 'ELON',
-    kicker: 'Arb Spread',
+    kicker: 'Arb spread',
     headline: 'Secondary premium vs. executable fee hurdle',
     summary:
       'Deepest composite pool on Elysium. Prism tests whether the live pool spread clears the 0.30% pool fee, underlying leg swap routes, and depth-anchored price impact at any trade size.',
@@ -78,7 +91,7 @@ const SHOWCASES: ShowcaseSpec[] = [
   {
     id: 'HYPRATOP',
     symbol: 'HYPRATOP',
-    kicker: 'Stranded Yield',
+    kicker: 'Stranded yield',
     headline: '10 reward-bearing legs permanently unclaimable',
     summary:
       'Recipes are immutable. When a creator omits claimMask bits at launch, accrued Montra launch-token rewards can never be harvested. Prism flags every affected basket upfront.',
@@ -86,7 +99,7 @@ const SHOWCASES: ShowcaseSpec[] = [
   {
     id: 'BEDROCK',
     symbol: 'BEDROCK',
-    kicker: 'Decoy Pools',
+    kicker: 'Decoy pools',
     headline: 'Verified basket with empty 5% & 89% fee pools',
     summary:
       'Even verified baskets can accumulate empty high-fee pools under the same pair. Prism surfaces every Uniswap v4 pool so traders and routers never hit the wrong pool.',
@@ -161,7 +174,8 @@ export function LandingPage({
     () =>
       SHOWCASES.map((spec) => ({
         spec,
-        composite: composites.find((c) => c.symbol.toUpperCase() === spec.symbol.toUpperCase()) ?? null,
+        composite:
+          composites.find((c) => c.symbol.toUpperCase() === spec.symbol.toUpperCase()) ?? null,
       })),
     [composites],
   );
@@ -170,12 +184,19 @@ export function LandingPage({
     showcaseItems.find((s) => s.spec.id === activeShowcaseId) ?? showcaseItems[0];
 
   const activeDecomp = useMemo(
-    () => (activeShowcase?.composite ? decomposeCompositeRecursive(activeShowcase.composite, byAddress) : null),
+    () =>
+      activeShowcase?.composite
+        ? decomposeCompositeRecursive(activeShowcase.composite, byAddress)
+        : null,
     [activeShowcase?.composite, byAddress],
   );
 
   const heroComposite = useMemo(
-    () => composites.find((c) => c.symbol === 'DWSR7') ?? composites.find((c) => c.symbol === 'BEDROCK') ?? composites[0] ?? null,
+    () =>
+      composites.find((c) => c.symbol === 'DWSR7') ??
+      composites.find((c) => c.symbol === 'BEDROCK') ??
+      composites[0] ??
+      null,
     [composites],
   );
 
@@ -192,155 +213,186 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen text-[var(--fg)]">
-      {/* Calm editorial header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/84 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
-            <svg width="21" height="21" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path d="M16 4L27.5 25H4.5L16 4Z" stroke="#E4E6EA" strokeWidth="1.7" strokeLinejoin="round" />
-              <path d="M16 4L21 25" stroke="#E9B64A" strokeWidth="1.3" opacity="0.9" />
-              <path d="M11 19H24.2" stroke="#5F8FF0" strokeWidth="1.3" opacity="0.9" />
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Top navigation */}
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M16 4L27.5 25H4.5L16 4Z"
+                stroke="#FAFAFA"
+                strokeWidth="1.75"
+                strokeLinejoin="round"
+              />
+              <path d="M16 4L21 25" stroke="#F59E0B" strokeWidth="1.35" opacity="0.9" />
+              <path d="M11 19H24.2" stroke="#60A5FA" strokeWidth="1.35" opacity="0.9" />
             </svg>
-            <span className="font-display text-xl font-medium tracking-tight">prism</span>
+            <span className="text-[15px] font-semibold tracking-tight">prism</span>
           </div>
 
-          <nav className="hidden items-center gap-7 text-xs text-[var(--fg-2)] md:flex">
-            <button type="button" onClick={() => scrollTo('proof')} className="cursor-pointer transition hover:text-[var(--fg)]">
-              Mainnet proof
+          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+            <button
+              type="button"
+              onClick={() => scrollTo('proof')}
+              className="cursor-pointer transition-colors hover:text-foreground"
+            >
+              Proof
             </button>
-            <button type="button" onClick={() => scrollTo('compare')} className="cursor-pointer transition hover:text-[var(--fg)]">
+            <button
+              type="button"
+              onClick={() => scrollTo('compare')}
+              className="cursor-pointer transition-colors hover:text-foreground"
+            >
               Comparison
             </button>
-            <button type="button" onClick={() => scrollTo('workspaces')} className="cursor-pointer transition hover:text-[var(--fg)]">
+            <button
+              type="button"
+              onClick={() => scrollTo('workspaces')}
+              className="cursor-pointer transition-colors hover:text-foreground"
+            >
               Workspaces
             </button>
-            <button type="button" onClick={() => scrollTo('trust')} className="cursor-pointer transition hover:text-[var(--fg)]">
+            <button
+              type="button"
+              onClick={() => scrollTo('trust')}
+              className="cursor-pointer transition-colors hover:text-foreground"
+            >
               Trust model
             </button>
             <a
               href="https://github.com/emmaGH1/montra-prism"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 transition hover:text-[var(--fg)]"
+              className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
             >
-              GitHub <ArrowUpRight className="h-3 w-3" />
+              GitHub <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => onEnterDesk('arb')}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105"
-            style={{ background: 'var(--metal)' }}
-          >
-            <span>Launch Desk</span>
+          <Button size="sm" onClick={() => onEnterDesk('arb')}>
+            Open Desk
             <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          </Button>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* HERO */}
-        <section className="pt-16 pb-16 sm:pt-24 sm:pb-20">
-          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
+        {/* Hero */}
+        <section className="pt-14 pb-16 sm:pt-20 sm:pb-20">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
-              <p className="mb-5 inline-flex items-center gap-2 font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)] shadow-[0_0_6px_rgba(94,194,143,0.75)]" />
-                <span>Elysium Mainnet · 99901</span>
-                {factoryState && <span>· #{factoryState.blockNumber.toLocaleString('en-US')}</span>}
-              </p>
-
-              <h1 className="font-display text-5xl leading-[1.03] tracking-tight text-[var(--fg)] sm:text-6xl lg:text-[64px]">
-                Every composite, <em className="italic text-[var(--silver)]">decomposed.</em>
+              <h1 className="text-4xl leading-[1.06] font-semibold tracking-[-0.035em] text-foreground sm:text-5xl lg:text-[56px]">
+                Every composite, decomposed.
               </h1>
 
-              <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-[var(--fg-2)] sm:text-base">
+              <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted-foreground sm:text-base">
                 A Montra Composite is one token holding a fixed basket of other tokens on Elysium.
-                Prism opens every basket up — verify whether pool trades beat minting after fees,
-                unpack nested baskets into true leaf exposure, audit contract risks, and exit
-                directly from chain.
+                Prism opens every basket up so you can verify whether pool trades beat minting
+                after fees, flatten nested baskets into true leaf exposure, audit contract risks,
+                and redeem directly from chain.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => onEnterDesk('arb')}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#0a0a0a] transition hover:brightness-105"
-                  style={{ background: 'var(--metal)' }}
-                >
-                  <span>Launch Desk</span>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Button size="lg" onClick={() => onEnterDesk('arb')}>
+                  Launch Desk
                   <ArrowRight className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onStartTour}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--gold)]/40 bg-[var(--gold)]/10 px-5 py-2.5 text-sm font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/18"
-                >
+                </Button>
+                <Button variant="outline" size="lg" onClick={onStartTour}>
                   <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>Guided Walkthrough</span>
-                </button>
+                  Guided Walkthrough
+                </Button>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--fg-3)]">
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                 <button
                   type="button"
                   onClick={() => onTryDemoWallet(demoWallet)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[var(--silver)] underline decoration-[var(--line-2)] underline-offset-4 transition hover:decoration-[var(--silver)]"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
                 >
-                  <Eye className="h-3.5 w-3.5 text-[var(--gold)]" />
+                  <Eye className="h-3.5 w-3.5 text-muted-foreground" />
                   Try live demo wallet (DWSR7)
                 </button>
                 <a
                   href="https://composites.montramarkets.xyz"
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 transition hover:text-[var(--silver)]"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
                 >
                   Montra Composites <ArrowUpRight className="h-3 w-3" />
                 </a>
               </div>
             </div>
 
-            {/* Clean optical prism refraction panel */}
+            {/* Optical prism decomposition card */}
             <div className="lg:col-span-6">
-              <div
-                className="overflow-hidden rounded-2xl border border-[var(--line-2)] p-6"
-                style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-              >
-                <div className="mb-3 flex items-center justify-between font-mono-tab text-[10px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-                  <span>Live refraction</span>
-                  <span className="text-[var(--gold-2)]">
-                    {heroComposite?.symbol ?? 'DWSR7'} →{' '}
+              <Card className="overflow-hidden p-5">
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">
+                    {heroComposite?.symbol ?? 'DWSR7'} decomposition
+                  </span>
+                  <span className="text-muted-foreground">
                     {heroInfo.totalLeaves > 5
-                      ? `TOP 5 OF ${heroInfo.totalLeaves} LEAVES`
-                      : `${heroInfo.totalLeaves || 5} LEAF TOKENS`}
+                      ? `Top 5 of ${heroInfo.totalLeaves} leaf tokens`
+                      : `${heroInfo.totalLeaves || 5} leaf tokens`}
                   </span>
                 </div>
 
-                <svg viewBox="0 0 520 260" className="h-auto w-full" aria-label="Composite light refraction diagram">
-                  <defs>
-                    <linearGradient id="prismGlassV3" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="rgba(255,255,255,0.16)" />
-                      <stop offset="50%" stopColor="rgba(95,143,240,0.06)" />
-                      <stop offset="100%" stopColor="rgba(233,182,74,0.10)" />
-                    </linearGradient>
-                    <linearGradient id="incomingBeamV3" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="rgba(228,230,234,0.08)" />
-                      <stop offset="100%" stopColor="rgba(255,255,255,0.92)" />
-                    </linearGradient>
-                  </defs>
-
+                <svg
+                  viewBox="0 0 520 260"
+                  className="h-auto w-full rounded-lg bg-background p-2"
+                  aria-label="Composite decomposition diagram"
+                >
                   {[48, 96, 144, 192, 240].map((y) => (
-                    <line key={y} x1="0" x2="520" y1={y} y2={y} stroke="#161616" strokeDasharray="2 4" />
+                    <line
+                      key={y}
+                      x1="0"
+                      x2="520"
+                      y1={y}
+                      y2={y}
+                      stroke="#18181b"
+                      strokeDasharray="2 4"
+                    />
                   ))}
 
-                  <line x1="12" y1="142" x2="178" y2="132" stroke="url(#incomingBeamV3)" strokeWidth="4" strokeLinecap="round" className="prism-beam" />
-                  <rect x="14" y="102" width="110" height="24" rx="12" fill="#0d0d0d" stroke="#2c2c2c" />
-                  <text x="69" y="118" textAnchor="middle" fill="#e4e6ea" fontSize="11" fontFamily="JetBrains Mono, monospace" fontWeight="600">
+                  <line
+                    x1="12"
+                    y1="142"
+                    x2="178"
+                    y2="132"
+                    stroke="#fafafa"
+                    strokeOpacity="0.88"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x="14"
+                    y="102"
+                    width="110"
+                    height="24"
+                    rx="6"
+                    fill="#111114"
+                    stroke="#27272a"
+                  />
+                  <text
+                    x="69"
+                    y="118"
+                    textAnchor="middle"
+                    fill="#fafafa"
+                    fontSize="11"
+                    fontFamily="Geist Mono, monospace"
+                    fontWeight="500"
+                  >
                     {heroComposite?.symbol ?? 'DWSR7'}
                   </text>
-                  <text x="69" y="162" textAnchor="middle" fill="#6b7280" fontSize="9.5" fontFamily="Inter, sans-serif">
+                  <text
+                    x="69"
+                    y="162"
+                    textAnchor="middle"
+                    fill="#71717a"
+                    fontSize="10"
+                    fontFamily="Geist, sans-serif"
+                  >
                     1 share · 2 layers
                   </text>
 
@@ -359,162 +411,224 @@ export function LandingPage({
                     const color = RAY_COLORS[i % RAY_COLORS.length];
                     return (
                       <g key={ray.symbol}>
-                        <line x1="234" y1={yPrism} x2="378" y2={yOut} stroke={color} strokeWidth="2.1" strokeOpacity="0.82" className="prism-beam" style={{ animationDelay: `${i * 0.35}s` }} />
-                        <circle cx="378" cy={yOut} r="3" fill={color} />
-                        <rect x="388" y={yOut - 13} width="120" height="26" rx="6" fill="#0c0c0c" stroke="#262626" />
-                        <text x="398" y={yOut + 4} fill="#f3f4f6" fontSize="10.5" fontFamily="JetBrains Mono, monospace" fontWeight="500">
+                        <line
+                          x1="234"
+                          y1={yPrism}
+                          x2="378"
+                          y2={yOut}
+                          stroke={color}
+                          strokeWidth="1.75"
+                          strokeOpacity="0.85"
+                        />
+                        <circle cx="378" cy={yOut} r="2.75" fill={color} />
+                        <rect
+                          x="388"
+                          y={yOut - 13}
+                          width="120"
+                          height="26"
+                          rx="6"
+                          fill="#111114"
+                          stroke="#27272a"
+                        />
+                        <text
+                          x="398"
+                          y={yOut + 4}
+                          fill="#fafafa"
+                          fontSize="10.5"
+                          fontFamily="Geist Mono, monospace"
+                          fontWeight="500"
+                        >
                           {ray.symbol.slice(0, 7)}
                         </text>
-                        <text x="498" y={yOut + 4} textAnchor="end" fill={color} fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+                        <text
+                          x="498"
+                          y={yOut + 4}
+                          textAnchor="end"
+                          fill={color}
+                          fontSize="10.5"
+                          fontFamily="Geist Mono, monospace"
+                        >
                           {(ray.weightBps / 100).toFixed(1)}%
                         </text>
                       </g>
                     );
                   })}
 
-                  <polygon points="210,48 278,196 142,196" fill="url(#prismGlassV3)" stroke="#e4e6ea" strokeOpacity="0.65" strokeWidth="1.5" strokeLinejoin="round" />
-                  <line x1="178" y1="132" x2="234" y2="112" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1" />
-                  <line x1="178" y1="132" x2="234" y2="132" stroke="#a9c4ff" strokeOpacity="0.4" strokeWidth="1" />
-                  <line x1="178" y1="132" x2="234" y2="152" stroke="#e9b64a" strokeOpacity="0.45" strokeWidth="1" />
-                  <text x="210" y="182" textAnchor="middle" fill="#a1a6b0" fontSize="9" fontFamily="JetBrains Mono, monospace" letterSpacing="0.14em">
-                    PRISM · RPC
+                  <polygon
+                    points="210,48 278,196 142,196"
+                    fill="#111114"
+                    fillOpacity="0.7"
+                    stroke="#a1a1aa"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                  <line x1="178" y1="132" x2="234" y2="112" stroke="#fafafa" strokeOpacity="0.4" strokeWidth="1" />
+                  <line x1="178" y1="132" x2="234" y2="132" stroke="#93c5fd" strokeOpacity="0.45" strokeWidth="1" />
+                  <line x1="178" y1="132" x2="234" y2="152" stroke="#fbbf24" strokeOpacity="0.5" strokeWidth="1" />
+                  <text
+                    x="210"
+                    y="182"
+                    textAnchor="middle"
+                    fill="#a1a1aa"
+                    fontSize="9.5"
+                    fontFamily="Geist Mono, monospace"
+                  >
+                    Prism
                   </text>
                 </svg>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[11px] text-[var(--fg-3)]">
-                  <span>Flattens nested baskets · live from chain</span>
-                  <button
-                    type="button"
+                <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+                  <span>Flattens nested baskets from live contract state</span>
+                  <Button
+                    variant="ghost"
+                    size="xs"
                     onClick={() => heroComposite && onInspectComposite(heroComposite.address)}
-                    className="cursor-pointer font-mono-tab text-[var(--silver)] hover:underline"
                   >
-                    Inspect {heroComposite?.symbol ?? 'DWSR7'} →
-                  </button>
+                    Inspect {heroComposite?.symbol ?? 'DWSR7'}
+                    <ArrowRight className="h-3 w-3" />
+                  </Button>
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         </section>
 
-        {/* Flush hairline telemetry bar (Dowser / Montra inspired) */}
-        <section aria-label="Live ecosystem telemetry" className="border-y border-[var(--line)]">
-          <div className="grid grid-cols-2 divide-y divide-[var(--line)] sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-            <div className="py-7 pr-6 lg:px-6 lg:first:pl-0">
-              <p className="font-mono-tab text-3xl font-medium tracking-tight text-[var(--fg)]">
+        {/* Live metrics strip */}
+        <Card className="overflow-hidden">
+          <div className="grid grid-cols-2 divide-y divide-border sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            <div className="p-5">
+              <p className="text-xs text-muted-foreground">Active composites</p>
+              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
                 {factoryState?.count ?? (totals.composites || '—')}
               </p>
-              <p className="mt-1.5 text-xs text-[var(--fg-3)]">Composites verified on factory</p>
+              <p className="mt-1 text-xs text-muted-foreground">Verified on factory</p>
             </div>
-            <div className="py-7 pl-6 lg:px-6">
-              <p className="font-mono-tab text-3xl font-medium tracking-tight text-[var(--fg)]">
+            <div className="p-5">
+              <p className="text-xs text-muted-foreground">Total held</p>
+              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
                 {totals.heldUsd ? formatUsd(totals.heldUsd, { compact: true }) : '—'}
               </p>
-              <p className="mt-1.5 text-xs text-[var(--fg-3)]">Held across {totals.holders || '—'} wallets</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Across {totals.holders || '—'} wallets
+              </p>
             </div>
-            <div className="py-7 pr-6 lg:px-6">
-              <p className="font-mono-tab text-3xl font-medium tracking-tight text-[var(--gold-2)]">
+            <div className="p-5">
+              <p className="text-xs text-muted-foreground">Widest deep spread</p>
+              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-amber-400">
                 {stats.bestSpread ? formatBps(stats.bestSpread.bps) : '—'}
               </p>
-              <p className="mt-1.5 text-xs text-[var(--fg-3)]">
-                {stats.bestSpread ? `Widest deep spread (${stats.bestSpread.sym})` : 'Deep pool spread live'}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {stats.bestSpread ? `${stats.bestSpread.sym} vs NAV` : 'Deep pool spread'}
               </p>
             </div>
-            <div className="py-7 pl-6 lg:pl-6">
-              <p className="font-mono-tab text-3xl font-medium tracking-tight text-[var(--silver)]">
-                {stats.stranded} · {stats.nested}
+            <div className="p-5">
+              <p className="text-xs text-muted-foreground">Nested / Stranded</p>
+              <p className="mt-1.5 font-mono-tab text-2xl font-semibold tracking-tight text-foreground">
+                {stats.nested} / {stats.stranded}
               </p>
-              <p className="mt-1.5 text-xs text-[var(--fg-3)]">Stranded rewards · nested baskets</p>
+              <p className="mt-1 text-xs text-muted-foreground">Flagged across catalog</p>
             </div>
           </div>
-        </section>
+        </Card>
 
-        {/* CHAPTER 01: REAL MAINNET PROOF */}
-        <section id="proof" className="scroll-mt-20 py-20 sm:py-24">
-          <p className="font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            01 · Real Mainnet Proof
-          </p>
-          <h2 className="font-display mt-2 max-w-2xl text-3xl tracking-tight text-[var(--fg)] sm:text-4xl">
-            Every anomaly Prism finds is <em className="italic text-[var(--silver)]">live on Elysium today.</em>
-          </h2>
-
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="divide-y divide-[var(--line)] border-y border-[var(--line)] lg:col-span-5">
-              {showcaseItems.map(({ spec, composite }) => {
-                const selected = activeShowcase?.spec.id === spec.id;
-                const audit = composite ? audits.get(composite.address) : null;
-                return (
-                  <button
-                    key={spec.id}
-                    type="button"
-                    onClick={() => setActiveShowcaseId(spec.id)}
-                    className={`w-full cursor-pointer py-5 text-left transition ${
-                      selected ? 'opacity-100' : 'opacity-60 hover:opacity-90'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className={`h-1.5 w-1.5 rounded-full ${selected ? 'bg-[var(--gold)]' : 'bg-[var(--line-2)]'}`} />
-                        <span className="font-mono-tab text-sm font-semibold text-[var(--fg)]">
-                          {spec.symbol}
-                        </span>
-                        {composite?.byMontra && <VerifiedBadge />}
-                      </div>
-                      <span className="font-mono-tab text-[10px] uppercase tracking-wider text-[var(--gold-2)]">
-                        {spec.kicker}
-                      </span>
-                    </div>
-                    <p className="mt-2 pl-3.5 text-sm text-[var(--silver)]">{spec.headline}</p>
-                    <div className="mt-2 flex items-center gap-3 pl-3.5 font-mono-tab text-[11px] text-[var(--fg-3)]">
-                      <span>{composite ? formatUsd(composite.heldUsd, { compact: true }) : '—'}</span>
-                      {audit?.spreadBps !== null && audit?.spreadBps !== undefined && (
-                        <span>{formatBps(audit.spreadBps)}</span>
-                      )}
-                      {audit && <GradePill grade={audit.grade} />}
-                    </div>
-                  </button>
-                );
-              })}
+        {/* Live on-chain proof */}
+        <section id="proof" className="scroll-mt-20 py-20">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Live on-chain proof
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Every anomaly surfaced by Prism comes directly from live Elysium contracts.
+              </p>
             </div>
 
-            <div className="flex flex-col justify-between rounded-2xl border border-[var(--line-2)] bg-[var(--bg-1)] p-6 sm:p-8 lg:col-span-7">
+            <Tabs value={activeShowcaseId} onValueChange={setActiveShowcaseId}>
+              <TabsList>
+                {showcaseItems.map(({ spec }) => (
+                  <TabsTrigger key={spec.id} value={spec.id}>
+                    {spec.symbol}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+
+          <Card className="mt-6">
+            <CardContent className="p-6 sm:p-8">
               {activeShowcase && (
-                <>
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--gold-2)]">
-                        {activeShowcase.spec.kicker}
-                      </span>
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+                  <div className="flex flex-col justify-between lg:col-span-5">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="secondary">{activeShowcase.spec.kicker}</Badge>
+                        {activeShowcase.composite && audits.get(activeShowcase.composite.address) && (
+                          <GradePill grade={audits.get(activeShowcase.composite.address)!.grade} />
+                        )}
+                      </div>
+                      <h3 className="mt-3 flex items-center gap-2 text-2xl font-semibold tracking-tight text-foreground">
+                        {activeShowcase.composite?.name ?? activeShowcase.spec.symbol}
+                        {activeShowcase.composite?.byMontra && <VerifiedBadge />}
+                      </h3>
+                      <p className="mt-1 font-mono-tab text-xs text-muted-foreground">
+                        {activeShowcase.spec.symbol} · {activeShowcase.spec.headline}
+                      </p>
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                        {activeShowcase.spec.summary}
+                      </p>
                       {activeShowcase.composite && audits.get(activeShowcase.composite.address) && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {audits.get(activeShowcase.composite.address)!.flags.slice(0, 3).map((f) => (
-                            <FlagPill key={f.code} flag={f} />
-                          ))}
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {audits
+                            .get(activeShowcase.composite.address)!
+                            .flags.slice(0, 4)
+                            .map((f) => (
+                              <FlagPill key={f.code} flag={f} />
+                            ))}
                         </div>
                       )}
                     </div>
 
-                    <h3 className="font-display mt-3 text-3xl text-[var(--fg)]">
-                      {activeShowcase.composite?.name ?? activeShowcase.spec.symbol}{' '}
-                      <span className="font-mono-tab text-sm text-[var(--fg-3)]">
-                        {activeShowcase.spec.symbol}
-                      </span>
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--fg-2)]">
-                      {activeShowcase.spec.summary}
-                    </p>
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          activeShowcase.composite
+                            ? onInspectComposite(activeShowcase.composite.address)
+                            : onEnterDesk('audit')
+                        }
+                      >
+                        Open X-Ray
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                      {activeShowcase.composite && (
+                        <Button variant="outline" size="sm" asChild>
+                          <a
+                            href={montraCompositeUrl(activeShowcase.composite.address)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {shortAddress(activeShowcase.composite.address, 6, 4)}
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
 
+                  <div className="space-y-5 lg:col-span-7">
                     {activeShowcase.composite && (
-                      <div className="mt-7 space-y-5">
+                      <>
                         <div>
-                          <div className="mb-2 flex items-center justify-between text-[11px] text-[var(--fg-3)]">
+                          <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
                             <span>
                               {activeDecomp?.isNested
-                                ? `Flattened leaf spectrum (${activeDecomp.leaves.length} assets across ${activeDecomp.maxDepth} layers)`
+                                ? `Flattened exposure (${activeDecomp.leaves.length} assets across ${activeDecomp.maxDepth} layers)`
                                 : `Fixed recipe (${activeShowcase.composite.legs.length} legs)`}
                             </span>
                             {activeDecomp && activeDecomp.overlaps.length > 0 && (
-                              <span className="text-[var(--gold-2)]">
-                                {activeDecomp.overlaps.length} overlap{activeDecomp.overlaps.length > 1 ? 's' : ''}
+                              <span className="font-medium text-amber-400">
+                                {activeDecomp.overlaps.length} overlap
+                                {activeDecomp.overlaps.length > 1 ? 's' : ''}
                               </span>
                             )}
                           </div>
@@ -524,280 +638,305 @@ export function LandingPage({
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-[var(--line)] pt-4 font-mono-tab text-xs sm:grid-cols-3">
-                          {(activeDecomp?.leaves ?? activeShowcase.composite.legs).slice(0, 6).map((leaf) => (
-                            <div key={leaf.address} className="flex items-center justify-between py-1">
-                              <span className="text-[var(--silver)]">{leaf.symbol}</span>
-                              <span className="text-[var(--fg-3)]">{(leaf.weightBps / 100).toFixed(1)}%</span>
-                            </div>
-                          ))}
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {(activeDecomp?.leaves ?? activeShowcase.composite.legs)
+                            .slice(0, 6)
+                            .map((leaf) => (
+                              <div
+                                key={leaf.address}
+                                className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono-tab"
+                              >
+                                <span className="text-foreground">{leaf.symbol}</span>
+                                <span className="text-muted-foreground">
+                                  {(leaf.weightBps / 100).toFixed(1)}%
+                                </span>
+                              </div>
+                            ))}
                         </div>
 
                         {activeShowcase.composite.stranded.length > 0 && (
-                          <div className="flex items-center gap-2 rounded-lg border border-[var(--bad)]/35 bg-[var(--bad)]/10 px-3.5 py-2.5 text-xs text-[#f0958f]">
+                          <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400">
                             <AlertTriangle className="h-4 w-4 shrink-0" />
                             <span>
-                              {activeShowcase.composite.stranded.length} launch tokens have permanently stranded holder rewards.
+                              {activeShowcase.composite.stranded.length} launch tokens have
+                              permanently stranded holder rewards.
                             </span>
                           </div>
                         )}
 
                         {activeShowcase.composite.pool && (
-                          <div className="grid grid-cols-3 border-t border-[var(--line)] pt-4 font-mono-tab text-xs">
-                            <div>
-                              <p className="text-[10px] text-[var(--fg-3)]">Depth</p>
-                              <p className="mt-1 text-[var(--fg)]">
-                                {formatHype(weiToNumber(activeShowcase.composite.pool.depthHype, 18))}
-                              </p>
+                          <>
+                            <Separator />
+                            <div className="grid grid-cols-3 gap-4 text-xs">
+                              <div>
+                                <p className="text-muted-foreground">Pool depth</p>
+                                <p className="mt-1 font-mono-tab text-sm font-medium text-foreground">
+                                  {formatHype(weiToNumber(activeShowcase.composite.pool.depthHype, 18))}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Spread vs NAV</p>
+                                <p className="mt-1 font-mono-tab text-sm font-medium text-amber-400">
+                                  {formatBps(audits.get(activeShowcase.composite.address)?.spreadBps)}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Holders</p>
+                                <p className="mt-1 font-mono-tab text-sm font-medium text-foreground">
+                                  {activeShowcase.composite.holders}
+                                </p>
+                              </div>
                             </div>
-                            <div>
-                              <p className="text-[10px] text-[var(--fg-3)]">Spread</p>
-                              <p className="mt-1 text-[var(--gold-2)]">
-                                {formatBps(audits.get(activeShowcase.composite.address)?.spreadBps)}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-[10px] text-[var(--fg-3)]">Holders</p>
-                              <p className="mt-1 text-[var(--silver)]">{activeShowcase.composite.holders}</p>
-                            </div>
-                          </div>
+                          </>
                         )}
-                      </div>
+                      </>
                     )}
                   </div>
-
-                  <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-5 text-xs">
-                    {activeShowcase.composite ? (
-                      <a
-                        href={montraCompositeUrl(activeShowcase.composite.address)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-mono-tab text-[var(--fg-3)] hover:text-[var(--silver)]"
-                      >
-                        {shortAddress(activeShowcase.composite.address, 8, 6)} on Montra <ArrowUpRight className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      <span className="text-[var(--fg-3)]">Loading…</span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        activeShowcase.composite
-                          ? onInspectComposite(activeShowcase.composite.address)
-                          : onEnterDesk('audit')
-                      }
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-4 py-2 font-medium text-[var(--silver)] transition hover:border-[var(--silver)]/45 hover:text-[var(--fg)]"
-                    >
-                      <span>Open X-Ray</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </>
+                </div>
               )}
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </section>
 
-        {/* CHAPTER 02: FLAT VIEW VS PRISM */}
-        <section id="compare" className="scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-24">
-          <p className="font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            02 · Why Not a Generic Screener
-          </p>
-          <h2 className="font-display mt-2 max-w-2xl text-3xl tracking-tight text-[var(--fg)] sm:text-4xl">
-            Built around composite <em className="italic text-[var(--silver)]">mechanics,</em> not tickers.
-          </h2>
+        <Separator />
 
-          <div className="mt-10 overflow-hidden rounded-2xl border border-[var(--line)]">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] border-collapse text-left text-xs sm:text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--line)] bg-[var(--bg-1)] text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-                    <th className="px-5 py-3.5">Capability</th>
-                    <th className="px-5 py-3.5">Generic / Flat View</th>
-                    <th className="px-5 py-3.5 text-[var(--silver)]">Prism Desk</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--line)]">
-                  {COMPARISON_ROWS.map((row) => (
-                    <tr key={row.capability} className="bg-[var(--bg)]">
-                      <td className="px-5 py-4 font-medium text-[var(--fg)]">{row.capability}</td>
-                      <td className="px-5 py-4 text-[var(--fg-3)]">
-                        <span className="inline-flex items-center gap-2">
-                          <Minus className="h-3.5 w-3.5 shrink-0 opacity-60" />
-                          <span>{row.flat}</span>
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-[var(--silver)]">
-                        <span className="inline-flex items-center gap-2">
-                          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--good)]" />
-                          <span>{row.prism}</span>
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        {/* Comparison */}
+        <section id="compare" className="scroll-mt-20 py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Why Prism
+          </h2>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Built around composite contract mechanics rather than flat token tickers.
+          </p>
+
+          <Card className="mt-6 overflow-hidden">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="w-[30%] px-5">Capability</TableHead>
+                  <TableHead className="w-[32%] px-5">Standard view</TableHead>
+                  <TableHead className="px-5 text-foreground">Prism</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {COMPARISON_ROWS.map((row) => (
+                  <TableRow key={row.capability}>
+                    <TableCell className="px-5 py-3.5 text-sm font-medium text-foreground">
+                      {row.capability}
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-2">
+                        <Minus className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                        <span>{row.flat}</span>
+                      </span>
+                    </TableCell>
+                    <TableCell className="px-5 py-3.5 text-xs text-foreground">
+                      <span className="inline-flex items-center gap-2">
+                        <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <span>{row.prism}</span>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
         </section>
 
-        {/* CHAPTER 03: WORKSPACES */}
-        <section id="workspaces" className="scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-24">
-          <p className="font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-            03 · Inside the Desk
-          </p>
-          <h2 className="font-display mt-2 text-3xl tracking-tight text-[var(--fg)] sm:text-4xl">
-            Structured like a real <em className="italic text-[var(--silver)]">trading workspace.</em>
+        <Separator />
+
+        {/* Workspaces */}
+        <section id="workspaces" className="scroll-mt-20 py-20">
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Workspaces
           </h2>
-          <p className="mt-3 max-w-xl text-sm text-[var(--fg-2)]">
-            Sidebar navigation, global <kbd className="rounded border border-[var(--line-2)] bg-[var(--bg-2)] px-1.5 py-0.5 font-mono-tab text-[11px] text-[var(--silver)]">⌘K</kbd> command search, and six single-purpose views — every screen focused on one job.
+          <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
+            Six focused tools sharing live contract state, a sidebar layout, and global{' '}
+            <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono-tab text-[11px] text-foreground">
+              ⌘K
+            </kbd>{' '}
+            search.
           </p>
 
-          <div className="mt-10 grid grid-cols-1 divide-y divide-[var(--line)] border-y border-[var(--line)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {(
               [
                 {
                   tab: 'arb' as DeskTab,
                   icon: TrendingUp,
-                  title: 'Arb & Drift Desk',
-                  desc: 'Fee-adjusted spreads, HyperCore reference, optimal size solver, spread alerts, and 24h/7d/30d SVG drift charts.',
+                  title: 'Arb & Drift',
+                  desc: 'Fee-adjusted spreads, HyperCore reference, optimal size solver, spread alerts, and drift charts.',
+                },
+                {
+                  tab: 'activity' as DeskTab,
+                  icon: ArrowRight,
+                  title: 'Activity Tape',
+                  desc: 'Live feed of primary mints, redeems, single-tx zaps, and secondary swaps across pools.',
                 },
                 {
                   tab: 'portfolio' as DeskTab,
                   icon: Eye,
                   title: 'Portfolio X-Ray',
-                  desc: 'Walletless Watch Mode with 4 mainnet presets. Flattens nested baskets into one unified leaf-token spectrum.',
+                  desc: 'Read-only Watch Mode with mainnet presets. Flattens nested baskets into leaf-token exposure.',
                 },
                 {
                   tab: 'audit' as DeskTab,
                   icon: ShieldCheck,
-                  title: 'Safety Auditor & Tape',
-                  desc: 'Search across legs, filter Nested / Stranded / Name-Flagged baskets, inspect decoy pools, and stream live events.',
+                  title: 'Safety Auditor',
+                  desc: 'Screen every basket for nested layers, stranded rewards, name flags, and decoy fee pools.',
                 },
                 {
                   tab: 'lab' as DeskTab,
                   icon: FlaskConical,
-                  title: 'Basket Lab & Collateral',
-                  desc: 'Pre-flight claimMask safety guard, MIN_UNITS floor calculator, factory calldata export, and /docs/lending LTV valuer.',
+                  title: 'Basket Lab',
+                  desc: 'Pre-flight claimMask guard, MIN_UNITS floor calculator, and factory calldata export.',
+                },
+                {
+                  tab: 'collateral' as DeskTab,
+                  icon: Check,
+                  title: 'Collateral Valuer',
+                  desc: 'All-or-nothing oracle check, leveraged asset caps, and weakest-link lending LTV haircuts.',
                 },
               ] as const
-            ).map((item, idx) => {
+            ).map((item) => {
               const Icon = item.icon;
               return (
-                <button
+                <Card
                   key={item.tab}
-                  type="button"
+                  className="group cursor-pointer p-5 transition-colors hover:border-zinc-700 hover:bg-secondary/40"
                   onClick={() => onEnterDesk(item.tab)}
-                  className={`group flex cursor-pointer flex-col justify-between py-8 text-left transition hover:bg-[var(--bg-1)]/60 sm:px-8 ${
-                    idx >= 2 ? 'sm:border-t sm:border-[var(--line)]' : ''
-                  } ${idx % 2 === 0 ? 'sm:pl-0' : 'sm:pr-0'}`}
                 >
-                  <div>
-                    <Icon className="h-4 w-4 text-[var(--fg-3)] transition group-hover:text-[var(--gold-2)]" />
-                    <h3 className="font-display mt-4 text-2xl text-[var(--fg)]">{item.title}</h3>
-                    <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--fg-2)]">
-                      {item.desc}
-                    </p>
+                  <div className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-secondary text-foreground">
+                    <Icon className="h-4 w-4" />
                   </div>
-                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[var(--silver)]">
-                    Open {item.title} <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                  <h3 className="mt-4 text-sm font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                    {item.desc}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-foreground">
+                    Open view
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                   </span>
-                </button>
+                </Card>
               );
             })}
           </div>
         </section>
 
-        {/* CHAPTER 04: TRUST MODEL */}
-        <section id="trust" className="scroll-mt-20 border-t border-[var(--line)] py-20 sm:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        <Separator />
+
+        {/* Trust model */}
+        <section id="trust" className="scroll-mt-20 py-20">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-5">
-              <p className="font-mono-tab text-[11px] uppercase tracking-[0.14em] text-[var(--fg-3)]">
-                04 · Trust Model
-              </p>
-              <h2 className="font-display mt-2 text-3xl tracking-tight text-[var(--fg)]">
-                API for speed. <em className="italic text-[var(--silver)]">RPC for proof.</em>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                Trust model
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--fg-2)]">
-                Zero backend, zero API keys. Factory membership (<code className="font-mono-tab text-[var(--silver)]">isComposite</code>),{' '}
-                <code className="font-mono-tab text-[var(--silver)]">claimMask</code>, balances, and{' '}
-                <code className="font-mono-tab text-[var(--silver)]">previewRedeem</code> are read live
-                from Elysium RPC via <code className="font-mono-tab text-[var(--silver)]">viem</code>.
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Zero backend and zero API keys. Factory membership (
+                <code className="font-mono-tab text-foreground">isComposite</code>),{' '}
+                <code className="font-mono-tab text-foreground">claimMask</code>, balances, and{' '}
+                <code className="font-mono-tab text-foreground">previewRedeem</code> are read live
+                from Elysium RPC via <code className="font-mono-tab text-foreground">viem</code>.
               </p>
             </div>
 
-            <div className="divide-y divide-[var(--line)] border-y border-[var(--line)] lg:col-span-7">
+            <div className="grid grid-cols-1 gap-3 lg:col-span-7">
               {[
-                { label: 'Registry', addr: ADDRESSES.registry, note: 'Resolves compositeFactory via padded bytes32 key' },
-                { label: 'CompositeFactory', addr: factoryState?.factoryAddress ?? ADDRESSES.compositeFactory, note: factoryState ? `${factoryState.count} composites deployed` : 'Elysium 99901' },
-                { label: 'CompositeZapV3', addr: ADDRESSES.compositeZap, note: 'Single-tx HYPE ↔ basket zap router' },
+                {
+                  label: 'Registry',
+                  addr: ADDRESSES.registry,
+                  note: 'Resolves compositeFactory via padded bytes32 key',
+                },
+                {
+                  label: 'CompositeFactory',
+                  addr: factoryState?.factoryAddress ?? ADDRESSES.compositeFactory,
+                  note: factoryState
+                    ? `${factoryState.count} composites deployed`
+                    : 'Elysium chain 99901',
+                },
+                {
+                  label: 'CompositeZapV3',
+                  addr: ADDRESSES.compositeZap,
+                  note: 'Single-tx HYPE to basket zap router',
+                },
               ].map((c) => (
                 <a
                   key={c.label}
                   href={explorerAddressUrl(c.addr)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs transition hover:bg-[var(--bg-1)]/50"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 text-xs transition-colors hover:border-zinc-700 hover:bg-secondary/40"
                 >
                   <div>
-                    <p className="font-medium text-[var(--fg)]">{c.label}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--fg-3)]">{c.note}</p>
+                    <p className="text-sm font-medium text-foreground">{c.label}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{c.note}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 font-mono-tab text-[var(--gold-2)]">
-                    {shortAddress(c.addr, 8, 6)} <ArrowUpRight className="h-3 w-3" />
+                  <span className="inline-flex items-center gap-1 font-mono-tab text-foreground">
+                    {shortAddress(c.addr, 8, 6)}
+                    <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
                   </span>
                 </a>
               ))}
             </div>
           </div>
 
-          <div
-            className="mt-20 flex flex-col items-start justify-between gap-6 rounded-2xl border border-[var(--line-2)] p-8 sm:flex-row sm:items-center sm:p-10"
-            style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-          >
-            <div>
-              <h3 className="font-display text-3xl text-[var(--fg)]">See it work on live data.</h3>
-              <p className="mt-1.5 text-sm text-[var(--fg-2)]">
-                Step through real Dowser, ELON, HYPRATOP, BEDROCK, and Basket Lab data with no wallet required.
-              </p>
+          <Card className="mt-14 p-8 sm:p-10">
+            <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  Explore live Elysium data
+                </h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Walk through real Dowser, ELON, HYPRATOP, BEDROCK, and Basket Lab data with no
+                  wallet required.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <Button onClick={onStartTour}>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Guided Walkthrough
+                </Button>
+                <Button variant="outline" onClick={() => onEnterDesk('arb')}>
+                  Open Desk
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onStartTour}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[#0a0a0a] transition hover:brightness-105"
-                style={{ background: 'var(--metal)' }}
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>Guided Walkthrough</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onEnterDesk('arb')}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] px-5 py-2.5 text-sm font-medium text-[var(--silver)] hover:border-[var(--silver)]/45"
-              >
-                <span>Open Desk</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+          </Card>
         </section>
       </main>
 
-      <footer className="border-t border-[var(--line)] bg-[var(--bg-1)]/40">
-        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-4 px-4 py-8 text-xs text-[var(--fg-3)] sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col justify-between gap-3 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display text-base text-[var(--silver)]">prism</span>
-            <span>Open-source companion for Montra Composites · Elysium (99901)</span>
+            <span className="font-semibold text-foreground">prism</span>
+            <span>Elysium mainnet (99901)</span>
+            {factoryState && <span>· Block #{factoryState.blockNumber.toLocaleString('en-US')}</span>}
           </div>
           <div className="flex items-center gap-5">
-            <a href="https://github.com/emmaGH1/montra-prism" target="_blank" rel="noreferrer" className="hover:text-[var(--silver)]">
+            <a
+              href="https://github.com/emmaGH1/montra-prism"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
               GitHub
             </a>
-            <a href="https://composites.montramarkets.xyz/docs" target="_blank" rel="noreferrer" className="hover:text-[var(--silver)]">
+            <a
+              href="https://composites.montramarkets.xyz/docs"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
               Docs
             </a>
-            <a href="https://montramarkets.xyz/holidays" target="_blank" rel="noreferrer" className="hover:text-[var(--silver)]">
+            <a
+              href="https://montramarkets.xyz/holidays"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground"
+            >
               Montra Holidays
             </a>
           </div>

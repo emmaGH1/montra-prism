@@ -1,8 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Eye, Wallet, X } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, Wallet } from 'lucide-react';
 import { hasInjectedWallet, isValidAddress, WATCH_PRESETS } from '../lib/elysium';
 import { shortAddress } from '../lib/format';
 import type { Address } from '../lib/types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Separator } from './ui/separator';
 
 interface WalletModalProps {
   connectedAddress: Address | null;
@@ -31,17 +43,6 @@ export function WalletModal({
   const [validationError, setValidationError] = useState<string | null>(null);
   const injected = hasInjectedWallet();
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = input.trim();
@@ -55,56 +56,40 @@ export function WalletModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Watch or connect</DialogTitle>
+          <DialogDescription>
+            Inspect any live Elysium wallet without an extension, or connect a browser wallet to
+            sign transactions.
+          </DialogDescription>
+        </DialogHeader>
 
-      <div
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-[var(--line-2)] p-6 shadow-2xl"
-        style={{ backgroundImage: 'var(--sheen)', backgroundColor: 'var(--bg-1)' }}
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="font-display text-2xl text-[var(--fg)]">Watch or Connect</h2>
-            <p className="mt-1 text-xs text-[var(--fg-2)]">
-              Explore any live Elysium wallet without an extension, or connect a browser wallet to sign transactions.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--line-2)] bg-[var(--bg-2)] text-[var(--fg-2)] hover:text-[var(--fg)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Section A: Watch Any Wallet */}
-        <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--bg)]/80 p-4">
+        {/* Watch address form */}
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--silver)]">
-              <Eye className="h-3.5 w-3.5 text-[var(--gold)]" />
-              Watch Any Address (No Wallet Needed)
-            </span>
+            <Label htmlFor="watch-address-input">
+              <Eye className="h-3.5 w-3.5 text-muted-foreground" />
+              Watch any address
+            </Label>
             {watchedAddress && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                   onClearWatch();
                   setInput('');
                 }}
-                className="cursor-pointer text-[11px] text-[var(--fg-3)] hover:text-[var(--fg)]"
               >
                 Clear watch
-              </button>
+              </Button>
             )}
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
-            <input
+          <div className="flex gap-2">
+            <Input
+              id="watch-address-input"
               type="text"
               value={input}
               onChange={(e) => {
@@ -112,26 +97,18 @@ export function WalletModal({
                 if (validationError) setValidationError(null);
               }}
               placeholder="0x…"
-              className="min-w-0 flex-1 rounded-lg border border-[var(--line-2)] bg-[var(--bg-1)] px-3 py-2 font-mono-tab text-xs text-[var(--fg)] placeholder:text-[var(--fg-3)] focus:border-[var(--silver)]/50 focus:outline-none"
+              className="font-mono-tab text-xs"
             />
-            <button
-              type="submit"
-              className="shrink-0 cursor-pointer rounded-lg border border-[var(--gold)]/45 bg-[var(--gold)]/15 px-3.5 py-2 text-xs font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/25"
-            >
-              Watch
-            </button>
-          </form>
-          {validationError && (
-            <p className="mt-1.5 text-[11px] text-[var(--bad)]">{validationError}</p>
-          )}
+            <Button type="submit">Watch</Button>
+          </div>
+          {validationError && <p className="text-xs text-red-400">{validationError}</p>}
+        </form>
 
-          <p className="mt-4 mb-2 text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--fg-3)]">
-            Live Mainnet Presets
-          </p>
+        <div className="space-y-2.5">
+          <p className="text-xs font-medium text-muted-foreground">Live mainnet presets</p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {WATCH_PRESETS.map((preset) => {
-              const active =
-                watchedAddress?.toLowerCase() === preset.address.toLowerCase();
+              const active = watchedAddress?.toLowerCase() === preset.address.toLowerCase();
               return (
                 <button
                   key={preset.address}
@@ -140,24 +117,24 @@ export function WalletModal({
                     onWatchAddress(preset.address);
                     onClose();
                   }}
-                  className={`cursor-pointer rounded-lg border p-2.5 text-left transition ${
+                  className={`cursor-pointer rounded-lg border p-3 text-left transition-colors ${
                     active
-                      ? 'border-[var(--gold)]/55 bg-[var(--gold)]/10'
-                      : 'border-[var(--line)] bg-[var(--bg-1)] hover:border-[var(--line-2)]'
+                      ? 'border-foreground/45 bg-secondary'
+                      : 'border-border bg-background hover:bg-secondary/60'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-[var(--fg)]">
+                    <span className="truncate text-xs font-medium text-foreground">
                       {preset.label}
                     </span>
-                    <span className="rounded bg-[var(--bg-3)] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--fg-2)]">
+                    <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
                       {preset.tag}
-                    </span>
+                    </Badge>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[10px] leading-snug text-[var(--fg-3)]">
+                  <p className="mt-1 line-clamp-2 text-xs leading-snug text-muted-foreground">
                     {preset.shortDesc}
                   </p>
-                  <p className="mt-1 font-mono-tab text-[10px] text-[var(--silver)]">
+                  <p className="mt-1.5 font-mono-tab text-[11px] text-foreground">
                     {shortAddress(preset.address, 6, 4)}
                   </p>
                 </button>
@@ -166,59 +143,50 @@ export function WalletModal({
           </div>
         </div>
 
-        {/* Section B: Browser Wallet */}
-        <div className="mt-4 rounded-xl border border-[var(--line)] bg-[var(--bg)]/80 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--silver)]">
-                <Wallet className="h-3.5 w-3.5" />
-                Browser Wallet (For Signing)
-              </p>
-              {connectedAddress ? (
-                <p className="mt-1 font-mono-tab text-[11px] text-[var(--good)]">
-                  Connected: {shortAddress(connectedAddress, 8, 6)} · Chain {connectedChainId ?? '?'}
-                </p>
-              ) : injected ? (
-                <p className="mt-1 text-[11px] text-[var(--fg-3)]">
-                  EIP-1193 wallet detected. Connect to send harvest(), redeem(), or create().
-                </p>
-              ) : (
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--fg-3)]">
-                  No browser extension detected on this device — Watch Mode still lets you inspect
-                  live RPC balances, simulate exits, and copy <code className="font-mono-tab text-[var(--silver)]">cast send</code> or hex calldata.
-                </p>
-              )}
-            </div>
+        <Separator />
 
-            {connectedAddress && connectedChainId !== 99901 ? (
-              <button
-                type="button"
-                onClick={onSwitchChain}
-                className="shrink-0 cursor-pointer rounded-full border border-[var(--warn)]/45 bg-[var(--warn)]/15 px-3.5 py-1.5 text-xs font-medium text-[var(--warn)]"
-              >
-                Switch to Elysium
-              </button>
+        {/* Browser wallet section */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Wallet className="h-3.5 w-3.5 text-muted-foreground" />
+              Browser wallet (for signing)
+            </p>
+            {connectedAddress ? (
+              <p className="mt-1 font-mono-tab text-xs text-emerald-400">
+                Connected: {shortAddress(connectedAddress, 8, 6)} · Chain {connectedChainId ?? '?'}
+              </p>
             ) : injected ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onConnectWallet();
-                  onClose();
-                }}
-                disabled={walletBusy}
-                className="shrink-0 cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium text-[#0a0a0a] transition hover:brightness-105 disabled:opacity-50"
-                style={{ background: 'var(--metal)' }}
-              >
-                {walletBusy
-                  ? 'Connecting…'
-                  : connectedAddress
-                    ? 'Reconnect'
-                    : 'Connect Wallet'}
-              </button>
-            ) : null}
+              <p className="mt-1 text-xs text-muted-foreground">
+                EIP-1193 wallet detected. Connect to send harvest(), redeem(), or create().
+              </p>
+            ) : (
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                No wallet extension detected — Watch Mode lets you inspect live RPC balances,
+                simulate exits, and copy <code className="font-mono-tab text-foreground">cast send</code>{' '}
+                or hex calldata.
+              </p>
+            )}
           </div>
+
+          {connectedAddress && connectedChainId !== 99901 ? (
+            <Button variant="secondary" size="sm" onClick={onSwitchChain}>
+              Switch to Elysium
+            </Button>
+          ) : injected ? (
+            <Button
+              size="sm"
+              disabled={walletBusy}
+              onClick={() => {
+                onConnectWallet();
+                onClose();
+              }}
+            >
+              {walletBusy ? 'Connecting…' : connectedAddress ? 'Reconnect' : 'Connect Wallet'}
+            </Button>
+          ) : null}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

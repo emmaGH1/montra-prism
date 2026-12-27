@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { shortAddress } from '../lib/format';
 import type { Address, DeskTab } from '../lib/types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { Separator } from './ui/separator';
 
 interface DeskShellProps {
   activeTab: DeskTab;
@@ -24,7 +27,6 @@ interface DeskShellProps {
   onOpenWalletModal: () => void;
   onStartTour: () => void;
   blockNumber: number | null;
-  rpcLatencyMs: number | null;
   refreshing: boolean;
   onRefresh: () => void;
   connectedAddress: Address | null;
@@ -108,7 +110,6 @@ export function DeskShell({
   onOpenWalletModal,
   onStartTour,
   blockNumber,
-  rpcLatencyMs,
   refreshing,
   onRefresh,
   connectedAddress,
@@ -133,108 +134,101 @@ export function DeskShell({
   const sidebarContent = (
     <div className="flex h-full flex-col">
       {/* Brand header */}
-      <div className="flex h-14 items-center justify-between border-b border-[var(--line)] px-4">
+      <div className="flex h-14 items-center justify-between border-b border-border px-4">
         <button
           type="button"
           onClick={() => {
             onGoHome();
             setMobileOpen(false);
           }}
-          title="Return to landing page"
-          className="flex cursor-pointer items-center gap-2.5 text-[var(--fg)] transition hover:opacity-90"
+          title="Return to overview"
+          className="flex cursor-pointer items-center gap-2 text-foreground transition-opacity hover:opacity-85"
         >
-          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <path
               d="M16 4L27.5 25H4.5L16 4Z"
-              stroke="#E4E6EA"
-              strokeWidth="1.7"
+              stroke="#FAFAFA"
+              strokeWidth="1.75"
               strokeLinejoin="round"
             />
-            <path d="M16 4L21 25" stroke="#E9B64A" strokeWidth="1.3" opacity="0.9" />
-            <path d="M11 19H24.2" stroke="#5F8FF0" strokeWidth="1.3" opacity="0.9" />
+            <path d="M16 4L21 25" stroke="#F59E0B" strokeWidth="1.35" opacity="0.9" />
+            <path d="M11 19H24.2" stroke="#60A5FA" strokeWidth="1.35" opacity="0.9" />
           </svg>
-          <span className="font-display text-lg font-medium tracking-tight">prism</span>
-          <span className="rounded border border-[var(--line-2)] bg-[var(--bg-2)] px-1.5 py-0.5 font-mono-tab text-[9px] uppercase tracking-wider text-[var(--fg-3)]">
-            desk
-          </span>
+          <span className="text-[15px] font-semibold tracking-tight">prism</span>
         </button>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => setMobileOpen(false)}
           aria-label="Close sidebar"
-          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--fg-3)] hover:text-[var(--fg)] lg:hidden"
+          className="lg:hidden"
         >
           <X className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
 
-      {/* Cmd+K Search Trigger */}
+      {/* Command search trigger */}
       <div className="px-3 pt-3 pb-2">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => {
             onOpenPalette();
             setMobileOpen(false);
           }}
-          className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-2 text-xs text-[var(--fg-3)] transition hover:border-[var(--line-2)] hover:text-[var(--fg-2)]"
+          className="w-full justify-between px-2.5 text-muted-foreground"
         >
           <span className="inline-flex items-center gap-2">
             <Search className="h-3.5 w-3.5" />
             <span>Search…</span>
           </span>
-          <kbd className="rounded border border-[var(--line-2)] bg-[var(--bg-2)] px-1.5 py-0.5 font-mono-tab text-[9px] text-[var(--fg-3)]">
+          <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono-tab text-[10px] text-muted-foreground">
             ⌘K
           </kbd>
-        </button>
+        </Button>
       </div>
 
-      {/* Grouped Navigation */}
+      {/* Grouped navigation */}
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
         {NAV_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="mb-1.5 px-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--fg-3)]">
+            <p className="mb-1.5 px-2.5 text-xs font-medium text-muted-foreground">
               {group.title}
             </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
-                const badge =
-                  item.id === 'audit' && strandedCount > 0
-                    ? {
-                        text: String(strandedCount),
-                        title: `${strandedCount} baskets with stranded rewards`,
-                        tone: 'text-[#f0958f] bg-[#e06c65]/12 border-[#e06c65]/30',
-                      }
-                    : null;
+                const showBadge = item.id === 'audit' && strandedCount > 0;
 
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleNav(item.id)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition ${
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition-colors ${
                       active
-                        ? 'bg-[var(--bg-3)] font-medium text-[var(--fg)] shadow-[inset_0_0_0_1px_var(--line-2)]'
-                        : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]/80 hover:text-[var(--fg)]'
+                        ? 'bg-secondary font-medium text-foreground'
+                        : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon
                         className={`h-4 w-4 ${
-                          active ? 'text-[var(--silver)]' : 'text-[var(--fg-3)]'
+                          active ? 'text-foreground' : 'text-muted-foreground'
                         }`}
                       />
                       <span>{item.label}</span>
                     </span>
-                    {badge && (
-                      <span
-                        title={badge.title}
-                        className={`rounded border px-1.5 py-0.5 font-mono-tab text-[9px] leading-none ${badge.tone}`}
+                    {showBadge && (
+                      <Badge
+                        variant="destructive"
+                        title={`${strandedCount} baskets with stranded rewards`}
+                        className="px-1.5 py-0 font-mono-tab text-[11px]"
                       >
-                        {badge.text}
-                      </span>
+                        {strandedCount}
+                      </Badge>
                     )}
                   </button>
                 );
@@ -244,19 +238,20 @@ export function DeskShell({
         ))}
       </nav>
 
-      {/* Sidebar Footer: Tour + Wallet Status */}
-      <div className="space-y-2.5 border-t border-[var(--line)] p-3">
-        <button
-          type="button"
+      {/* Sidebar footer */}
+      <div className="space-y-2 border-t border-border p-3">
+        <Button
+          variant="outline"
+          size="sm"
           onClick={() => {
             onStartTour();
             setMobileOpen(false);
           }}
-          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--gold)]/35 bg-[var(--gold)]/10 px-3 py-2 text-xs font-medium text-[var(--gold-2)] transition hover:bg-[var(--gold)]/18"
+          className="w-full justify-center"
         >
           <Play className="h-3.5 w-3.5 fill-current" />
-          <span>Guided Walkthrough</span>
-        </button>
+          Guided Walkthrough
+        </Button>
 
         <button
           type="button"
@@ -264,26 +259,24 @@ export function DeskShell({
             onOpenWalletModal();
             setMobileOpen(false);
           }}
-          className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-left transition hover:border-[var(--line-2)]"
+          className="flex w-full cursor-pointer items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-left transition-colors hover:bg-secondary"
         >
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-wider text-[var(--fg-3)]">
+            <p className="text-xs text-muted-foreground">
               {isWatchingOnly
                 ? 'Watching'
                 : connectedAddress
                   ? 'Connected'
-                  : 'Read-Only Mode'}
+                  : 'Read-only mode'}
             </p>
-            <p className="truncate font-mono-tab text-[11px] text-[var(--silver)]">
-              {activeDisplay ? shortAddress(activeDisplay, 6, 4) : 'Watch / Connect'}
+            <p className="truncate font-mono-tab text-xs font-medium text-foreground">
+              {activeDisplay ? shortAddress(activeDisplay, 6, 4) : 'Watch / Wallet'}
             </p>
           </div>
           {isWatchingOnly ? (
-            <Eye className="h-3.5 w-3.5 shrink-0 text-[var(--gold)]" />
-          ) : connectedAddress ? (
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--good)]" />
+            <Eye className="h-4 w-4 shrink-0 text-muted-foreground" />
           ) : (
-            <Wallet className="h-3.5 w-3.5 shrink-0 text-[var(--fg-3)]" />
+            <Wallet className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
         </button>
       </div>
@@ -291,105 +284,82 @@ export function DeskShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-      {/* Desktop Sticky Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-[var(--line)] bg-[#080808] lg:block">
+    <div className="flex min-h-screen bg-background text-foreground">
+      {/* Desktop sticky sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-border bg-background lg:block">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Slide-Over Sidebar */}
+      {/* Mobile slide-over sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 h-full w-64 border-r border-[var(--line-2)] bg-[#080808] shadow-2xl">
+          <aside className="relative z-10 h-full w-64 border-r border-border bg-background shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main workspace column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Sticky Top Context Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[var(--line)] bg-[var(--bg)]/86 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/90 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--bg-1)] text-[var(--fg-2)] lg:hidden"
+              className="lg:hidden"
             >
               <Menu className="h-4 w-4" />
-            </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={onGoHome}
-                  className="hidden cursor-pointer text-[var(--fg-3)] hover:text-[var(--silver)] sm:inline"
-                >
-                  Prism
-                </button>
-                <span className="hidden text-[var(--fg-3)] sm:inline">/</span>
-                <span className="truncate font-medium text-[var(--fg)]">
-                  {currentMeta.label}
-                </span>
-              </div>
-              <p className="hidden truncate text-[11px] text-[var(--fg-3)] xl:block">
-                {currentMeta.tagline}
-              </p>
+            </Button>
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="hidden cursor-pointer text-muted-foreground transition-colors hover:text-foreground sm:inline"
+              >
+                Prism
+              </button>
+              <span className="hidden text-muted-foreground sm:inline">/</span>
+              <span className="truncate font-medium text-foreground">{currentMeta.label}</span>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {blockNumber !== null && (
-              <div
-                title="Live Elysium RPC block & round-trip latency"
-                className="hidden items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-1)] px-2.5 py-1 font-mono-tab text-[11px] text-[var(--fg-2)] md:flex"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)] shadow-[0_0_6px_rgba(94,194,143,0.75)]" />
-                <span>#{blockNumber.toLocaleString('en-US')}</span>
-                {rpcLatencyMs !== null && rpcLatencyMs < 1500 && (
-                  <span className="text-[var(--fg-3)]">· {rpcLatencyMs}ms</span>
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={onOpenPalette}
               title="Open command palette (⌘K)"
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-1)] px-2.5 text-xs text-[var(--fg-2)] transition hover:border-[var(--line-2)] hover:text-[var(--fg)] lg:hidden"
+              className="lg:hidden"
             >
-              <Search className="h-3.5 w-3.5" />
-            </button>
+              <Search className="h-4 w-4" />
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={onRefresh}
               disabled={refreshing}
-              title="Refresh API and Elysium RPC data"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--line)] bg-[var(--bg-1)] text-[var(--fg-2)] transition hover:border-[var(--line-2)] hover:text-[var(--fg)] disabled:opacity-50"
+              title="Refresh data"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            </button>
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant={wrongChain ? 'secondary' : activeDisplay ? 'outline' : 'default'}
+              size="sm"
               onClick={onOpenWalletModal}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              className={
                 wrongChain
-                  ? 'border border-[var(--warn)]/45 bg-[var(--warn)]/15 text-[var(--warn)]'
-                  : isWatchingOnly
-                    ? 'border border-[var(--gold)]/40 bg-[var(--gold)]/12 font-mono-tab text-[var(--gold-2)] hover:bg-[var(--gold)]/20'
-                    : connectedAddress
-                      ? 'border border-[var(--line-2)] bg-[var(--bg-2)] font-mono-tab text-[var(--fg)] hover:border-[var(--silver)]/40'
-                      : 'text-[#0a0a0a] hover:brightness-105'
-              }`}
-              style={
-                !activeDisplay && !wrongChain ? { background: 'var(--metal)' } : undefined
+                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                  : activeDisplay
+                    ? 'font-mono-tab'
+                    : undefined
               }
             >
               {wrongChain ? (
@@ -400,17 +370,14 @@ export function DeskShell({
                   <span className="hidden sm:inline">{shortAddress(watchedAddress)}</span>
                 </>
               ) : connectedAddress ? (
-                <>
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--good)]" />
-                  <span className="hidden sm:inline">{shortAddress(connectedAddress)}</span>
-                </>
+                <span className="hidden sm:inline">{shortAddress(connectedAddress)}</span>
               ) : (
                 <>
                   <Wallet className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Watch / Wallet</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -418,20 +385,22 @@ export function DeskShell({
           {children}
         </main>
 
-        <footer className="border-t border-[var(--line)] bg-[var(--bg-1)]/40">
-          <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-3 px-4 py-6 text-xs text-[var(--fg-3)] sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-display text-sm text-[var(--silver)]">prism</span>
-              <span>Montra Composites companion · Elysium (99901)</span>
-              <span>·</span>
-              <span>API for display, RPC for proof</span>
+        <Separator />
+        <footer className="bg-background">
+          <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-3 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-semibold text-foreground">prism</span>
+              <span>· Elysium (99901)</span>
+              {blockNumber !== null && (
+                <span>· Block #{blockNumber.toLocaleString('en-US')}</span>
+              )}
             </div>
             <div className="flex items-center gap-4">
               <a
                 href="https://github.com/emmaGH1/montra-prism"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[var(--silver)]"
+                className="hover:text-foreground"
               >
                 GitHub
               </a>
@@ -439,7 +408,7 @@ export function DeskShell({
                 href="https://composites.montramarkets.xyz/docs"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[var(--silver)]"
+                className="hover:text-foreground"
               >
                 Docs
               </a>
@@ -447,7 +416,7 @@ export function DeskShell({
                 href="https://montramarkets.xyz/holidays"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[var(--silver)]"
+                className="hover:text-foreground"
               >
                 Holidays
               </a>

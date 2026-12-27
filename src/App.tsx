@@ -339,7 +339,6 @@ export default function App() {
           onOpenWalletModal={() => setWalletModalOpen(true)}
           onStartTour={() => applyTourStep(0)}
           blockNumber={factoryState?.blockNumber ?? config?.head ?? null}
-          rpcLatencyMs={factoryState?.latencyMs ?? null}
           refreshing={refreshing}
           onRefresh={() => void loadAll(true)}
           connectedAddress={connectedAddress}
@@ -349,12 +348,12 @@ export default function App() {
           nestedCount={nestedCount}
         >
           {error && (
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bad)]/40 bg-[var(--bad)]/10 px-4 py-3 text-xs text-[#f0958f]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-400">
               <span>{error}</span>
               <button
                 type="button"
                 onClick={() => void loadAll(true)}
-                className="cursor-pointer rounded-full border border-[var(--bad)]/40 px-3 py-1 text-[11px] hover:bg-[var(--bad)]/15"
+                className="cursor-pointer rounded-md border border-red-500/30 px-3 py-1 text-xs font-medium hover:bg-red-500/15"
               >
                 Retry
               </button>
@@ -363,8 +362,8 @@ export default function App() {
 
           {loading ? (
             <div className="space-y-4 py-10">
-              <div className="h-32 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
-              <div className="h-80 animate-pulse rounded-xl border border-[var(--line)] bg-[var(--bg-1)]" />
+              <div className="h-32 animate-pulse rounded-xl border border-border bg-card" />
+              <div className="h-80 animate-pulse rounded-xl border border-border bg-card" />
             </div>
           ) : deskTab === 'arb' ? (
             <>
